@@ -1,0 +1,2641 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة إدارة الدعم الفني والتذاكر والمخزن الرئيسي — فرع السويس</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+    }
+    @page { margin: 12mm; }
+    #print-root { display: none; }
+    @media print {
+      body > *:not(#print-root) { display: none !important; }
+      html, body { background: #ffffff !important; }
+      #print-root {
+        display: block !important;
+        direction: rtl;
+        color: #0f172a;
+        background: #ffffff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #print-root table { min-width: 0 !important; width: 100%; font-size: 11px; border-collapse: collapse; }
+      #print-root th, #print-root td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: right; }
+      #print-root .print-title { font-weight: 800; font-size: 16px; margin-bottom: 8px; }
+      #print-root .print-sub { font-size: 11px; color: #475569; margin-bottom: 10px; }
+      #print-root #inv-report-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+      #print-root #inv-report-kpis > div { border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
+
+  <!-- شاشة الدخول: دخول مباشر لفتح تذكرة أو دخول بكلمة مرور لأصحاب الصلاحيات -->
+  <section id="auth-gate-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-teal-950 via-teal-900 to-slate-900">
+    <div class="w-full max-w-4xl rounded-3xl bg-white shadow-2xl border border-teal-100 overflow-hidden grid grid-cols-1 lg:grid-cols-2">
+      <!-- العمود الأيمن: الهوية البصرية لفرع السويس والدخول المباشر لفتح تذكرة -->
+      <div class="p-6 sm:p-8 bg-teal-50/70 border-b lg:border-b-0 lg:border-l border-teal-100 flex flex-col justify-between gap-6">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-900 text-white text-xs font-semibold">
+            <span>فرع الهيئة العامة للرعاية الصحية بالسويس</span>
+          </div>
+          <h1 class="mt-4 text-xl sm:text-2xl font-extrabold text-teal-950 leading-snug">
+            منظومة إدارة الدعم الفني والتذاكر والمخزن الرئيسي
+          </h1>
+          <p class="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+            منصة موحدة لإدارة بلاغات الأعطال، طلبات الأجهزة والمستهلكات، الأصول والباركود، متابعة توقف التطبيقات المركزية، والمخزن الرئيسي وتقاريره.
+          </p>
+
+          <div class="mt-6 rounded-2xl bg-white border border-teal-200 p-4 sm:p-5 shadow-sm">
+            <h2 class="text-sm sm:text-base font-bold text-teal-900">فتح بلاغ أو طلب مباشرة (بدون كلمة مرور)</h2>
+            <p class="mt-1 text-xs text-slate-600">
+              إذا كنت موظف منشأة وتريد تسجيل عطل جهاز أو تطبيق أو طلب أحبار/أجهزة جديدة، يمكنك الدخول مباشرة إلى نموذج التذاكر.
+            </p>
+            <div class="mt-4 space-y-3">
+              <div>
+                <label for="guest-name" class="block text-xs font-bold text-slate-700 mb-1">الاسم بالكامل *</label>
+                <input id="guest-name" type="text" autocomplete="name" placeholder="الاسم الثلاثي" onkeydown="if(event.key==='Enter')enterAsGuest()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+              <div>
+                <label for="guest-phone" class="block text-xs font-bold text-slate-700 mb-1">رقم التليفون *</label>
+                <input id="guest-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="01xxxxxxxxx" onkeydown="if(event.key==='Enter')enterAsGuest()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+              <p id="guest-entry-error" class="hidden text-xs font-semibold text-rose-700"></p>
+            </div>
+            <button
+              type="button"
+              onclick="enterAsGuest()"
+              class="mt-4 w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm transition shadow-md cursor-pointer"
+            >
+              الدخول المباشر لفتح تذكرة الآن
+            </button>
+          </div>
+        </div>
+
+        <div class="text-xs text-slate-500 border-t border-teal-200/70 pt-3">
+          النطاق التشغيلي المرجعي: مراكز ووحدات الرعاية الصحية بمحافظة السويس.
+        </div>
+      </div>
+
+      <!-- العمود الأيسر: تسجيل الدخول بكلمة مرور لأصحاب الصلاحيات -->
+      <div class="p-6 sm:p-8 flex flex-col justify-center">
+        <div class="mb-5">
+          <h2 class="text-lg font-extrabold text-slate-900">دخول أصحاب الصلاحيات (بكلمة مرور)</h2>
+          <p class="mt-1 text-xs text-slate-500">
+            مخصص لمدير النظام، إدارة تقنية المعلومات، مهندسي الدعم الفني، مسؤول المخزن، ومدير المنشأة.
+          </p>
+        </div>
+
+        <form id="staff-login-form" onsubmit="handleStaffLogin(event)" class="space-y-4">
+          <div>
+            <label for="login-email" class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم</label>
+            <input
+              id="login-email"
+              type="text"
+              placeholder="username" autocomplete="username"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+            <input
+              id="login-password"
+              type="password"
+              placeholder="••••••••"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
+          </div>
+
+          <p id="login-error" class="hidden text-xs font-semibold text-rose-700"></p>
+          <button
+            type="submit"
+            class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow cursor-pointer"
+          >
+            تسجيل الدخول بالصلاحية
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- الهيكل الرئيسي للمنظومة بعد الدخول -->
+  <div id="main-app-shell" class="hidden min-h-screen flex flex-col">
+    <!-- الشريط العلوي -->
+    <header class="bg-teal-950 text-white border-b border-teal-800 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-teal-800 border border-teal-600 flex items-center justify-center font-extrabold text-sm">
+            سويس
+          </div>
+          <div>
+            <div class="text-sm sm:text-base font-extrabold leading-tight">
+              منظومة إدارة الدعم الفني والتذاكر والمخزن الرئيسي
+            </div>
+            <div class="text-[11px] text-teal-200">
+              فرع الهيئة العامة للرعاية الصحية بالسويس
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="session-role-badge" class="px-3 py-1 rounded-full bg-teal-800 text-teal-100 font-semibold"></span>
+          <span id="session-user-badge" class="px-3 py-1 rounded-full bg-white/10 text-white hidden sm:inline-block"></span>
+          <button id="change-pass-btn" type="button" onclick="openPasswordModal(false)" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition cursor-pointer">
+            تغيير كلمة المرور
+          </button>
+          <button
+            type="button"
+            onclick="logoutToGate()"
+            class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition cursor-pointer"
+          >
+            خروج / تبديل الدخول
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط التبويبات الرئيسي -->
+      <nav class="bg-teal-900/90 border-t border-teal-800/80 overflow-x-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 min-w-max">
+          <button type="button" data-tab-btn="dashboard" onclick="switchTab('dashboard')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            الداشبورد والتحليلات
+          </button>
+          <button type="button" data-tab-btn="tickets" onclick="switchTab('tickets')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            البلاغات والطلبات (5 مسارات)
+          </button>
+          <button type="button" data-tab-btn="assets" onclick="switchTab('assets')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            الأصول والباركود
+          </button>
+          <button type="button" data-tab-btn="outages" onclick="switchTab('outages')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            الأنظمة وتوقف التطبيقات
+          </button>
+          <button type="button" data-tab-btn="inventory" onclick="switchTab('inventory')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            المخزن الرئيسي
+          </button>
+          <button type="button" data-tab-btn="reports" onclick="switchTab('reports')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            التقارير (وتقارير المخزن)
+          </button>
+          <button type="button" data-tab-btn="facilities" onclick="switchTab('facilities')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            المنشآت والفرق والصلاحيات
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- محتوى الصفحة -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+      <!-- بانر رسائل الحالة -->
+      <div id="status-banner" class="hidden"></div>
+
+      <!-- بانر الطوارئ الفنية للتطبيقات (يُخفى عن حساب المخزن) -->
+      <div id="outage-emergency-banner" class="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-950">
+        <div class="font-semibold">
+          متابعة الأنظمة المركزية: (HP، EM، LDM، PACS، EM Report، Admin console) — تسجيل حوادث التوقف ومراقبة الإتاحة.
+        </div>
+        <button type="button" onclick="switchTab('outages')" class="px-3 py-1 rounded-lg bg-amber-800 text-white text-xs font-bold hover:bg-amber-900 cursor-pointer">
+          فتح لوحة التوقف
+        </button>
+      </div>
+
+      <!-- بطاقة إيصال التذكرة أو الباركود القابل للطباعة / حفظ PDF -->
+      <div id="created-ticket-receipt-box" class="hidden rounded-2xl border border-teal-200 bg-teal-50/60 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 no-print">
+          <span class="text-xs sm:text-sm font-bold text-teal-900">معاينة جاهزة للطباعة أو الحفظ كـ PDF</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="printTicketReceipt()" class="px-3.5 py-1.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold cursor-pointer">
+              طباعة / حفظ PDF
+            </button>
+            <button type="button" onclick="document.getElementById('created-ticket-receipt-box').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer">
+              إخفاء المعاينة
+            </button>
+          </div>
+        </div>
+        <div id="printable-ticket-content"></div>
+      </div>
+
+      <!-- 1) تبويب الداشبورد -->
+      <section data-tab-panel="dashboard" class="space-y-5">
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">لوحة المؤشرات والتحليلات</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="dash-filter-facility" onchange="renderDashboard()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-slate-50"></select>
+              <select id="dash-filter-status" onchange="renderDashboard()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-slate-50">
+                <option value="ALL">كل الحالات</option>
+                <option value="OPEN">المفتوحة / قيد التنفيذ</option>
+                <option value="CLOSED">المغلقة</option>
+              </select>
+            </div>
+          </div>
+          <div id="dashboard-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3">الإشعارات والتنبيهات</h3>
+          <div id="notifications-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 2) تبويب البلاغات والطلبات (المسارات الخمسة) -->
+      <section data-tab-panel="tickets" class="space-y-5">
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">فتح بلاغ أو طلب جديد</h2>
+              <p class="text-xs text-slate-500">اختر المسار المناسب، ثم أدخل بيانات مقدم الطلب والمنشأة والقسم.</p>
+            </div>
+            <button type="button" onclick="printTicketReceipt()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              طباعة آخر تذكرة / حفظ PDF
+            </button>
+          </div>
+
+          <!-- أزرار المسارات الخمسة -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-5">
+            <button type="button" data-track-btn="hw_issue" onclick="selectTrack('hw_issue')" class="p-3 rounded-xl border border-slate-200 bg-white text-right text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer">
+              1. عطل جهاز / شبكة
+            </button>
+            <button type="button" data-track-btn="app_issue" onclick="selectTrack('app_issue')" class="p-3 rounded-xl border border-slate-200 bg-white text-right text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer">
+              2. عطل نظام / تطبيق
+            </button>
+            <button type="button" data-track-btn="new_device_req" onclick="selectTrack('new_device_req')" class="p-3 rounded-xl border border-slate-200 bg-white text-right text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer">
+              3. طلب أجهزة جديدة
+            </button>
+            <button type="button" data-track-btn="consumables_req" onclick="selectTrack('consumables_req')" class="p-3 rounded-xl border border-slate-200 bg-white text-right text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer">
+              4. طلب أحبار ومستهلكات
+            </button>
+            <button type="button" data-track-btn="scrap_eval" onclick="selectTrack('scrap_eval')" class="p-3 rounded-xl border border-slate-200 bg-white text-right text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer">
+              5. فحص تكهين / غير قابل للإصلاح
+            </button>
+          </div>
+
+          <!-- البحث السريع بالباركود أو السيريال -->
+          <div class="mb-5 rounded-2xl border border-teal-200 bg-teal-50/50 p-3.5">
+            <label for="tkt-barcode-lookup" class="block text-xs font-bold text-teal-900 mb-1.5">
+              مسح أو إدخال كود الباركود / السيريال للتحديد التلقائي
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="tkt-barcode-lookup"
+                type="text"
+                placeholder="مثال: SZ-PC-00101 أو SZ-PR-00102"
+                class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm"
+              />
+              <button type="button" onclick="lookupBarcodeInput()" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
+                تحديد الأصل تلقائيًا
+              </button>
+            </div>
+            <p id="tkt-barcode-result" class="mt-2 text-xs text-teal-900 font-medium">
+              أدخل أو امسح كود الباركود لتحديد الجهاز والقسم والمنشأة تلقائيًا.
+            </p>
+          </div>
+
+          <form id="ticket-create-form" onsubmit="handleTicketSubmit(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label for="tkt-requester-name" class="block text-xs font-bold text-slate-700 mb-1">اسم مقدم الطلب *</label>
+                <input id="tkt-requester-name" type="text" placeholder="الاسم الثلاثي" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="tkt-requester-phone" class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف *</label>
+                <input id="tkt-requester-phone" type="tel" placeholder="01xxxxxxxxx" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="tkt-facility" class="block text-xs font-bold text-slate-700 mb-1">المنشأة *</label>
+                <select id="tkt-facility" onchange="populateDepartmentsSelect()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label for="tkt-department" class="block text-xs font-bold text-slate-700 mb-1">القسم / الإدارة *</label>
+                <select id="tkt-department" onchange="populateDepartmentAssets()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white"></select>
+              </div>
+            </div>
+
+            <!-- حقول مسار 1: عطل جهاز/شبكة -->
+            <div id="track-fields-hw" class="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div>
+                <label for="tkt-hw-asset" class="block text-xs font-bold text-slate-700 mb-1">جهاز القسم المسجل (المكان / النوع / السيريال)</label>
+                <select id="tkt-hw-asset" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label for="tkt-priority" class="block text-xs font-bold text-slate-700 mb-1">الأولوية</label>
+                <select id="tkt-priority" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
+                  <option value="عادي">عادي</option>
+                  <option value="عاجل">عاجل</option>
+                  <option value="حرج">حرج</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- حقول مسار 2: عطل نظام/تطبيق (إخفاء حقول الجهاز والطابعة والسيريال) -->
+            <div id="track-fields-app" class="hidden grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
+              <div>
+                <label for="tkt-app-name" class="block text-xs font-bold text-indigo-950 mb-1">التطبيق / النظام المتأثر (إلزامي) *</label>
+                <select id="tkt-app-name" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
+                  <option value="">اختر التطبيق</option>
+                  <option value="HP">HP</option>
+                  <option value="EM">EM</option>
+                  <option value="LDM">LDM</option>
+                  <option value="PACS">PACS</option>
+                  <option value="EM Report">EM Report</option>
+                  <option value="Admin console">Admin console</option>
+                </select>
+              </div>
+              <div>
+                <label for="tkt-app-impact" class="block text-xs font-bold text-indigo-950 mb-1">نطاق التأثير والتوقيت</label>
+                <input id="tkt-app-impact" type="text" placeholder="مثال: توقف شاشة التسجيل منذ الساعة 10:00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white" />
+              </div>
+            </div>
+
+            <!-- حقول مسار 3: طلب أجهزة جديدة (كمبيوتر / طابعات / ماكينات تصوير فقط) -->
+            <div id="track-fields-new-device" class="hidden grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+              <div>
+                <label for="tkt-dev-item" class="block text-xs font-bold text-emerald-950 mb-1">الصنف المطلوب (جهاز جديد)</label>
+                <select id="tkt-dev-item" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label for="tkt-dev-qty" class="block text-xs font-bold text-emerald-950 mb-1">الكمية / العدد</label>
+                <input id="tkt-dev-qty" type="number" min="1" max="100" value="1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white" />
+              </div>
+            </div>
+
+            <!-- حقول مسار 4: طلب أحبار ومستهلكات (طابعات وماكينات تصوير فقط + ربط بالتوافق دون كشف الرصيد) -->
+            <div id="track-fields-consumables" class="hidden grid-cols-1 sm:grid-cols-3 gap-4 rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
+              <div>
+                <label for="tkt-cons-printer" class="block text-xs font-bold text-amber-950 mb-1">الطابعة أو ماكينة التصوير</label>
+                <select id="tkt-cons-printer" onchange="populateConsumablesByPrinter()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label for="tkt-cons-item" class="block text-xs font-bold text-amber-950 mb-1">الحبر / المستهلك المتوافق</label>
+                <select id="tkt-cons-item" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label for="tkt-cons-qty" class="block text-xs font-bold text-amber-950 mb-1">الكمية المطلوبة</label>
+                <input id="tkt-cons-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white" />
+              </div>
+            </div>
+
+            <!-- حقول مسار 5: فحص تكهين -->
+            <div id="track-fields-scrap" class="hidden rounded-2xl border border-rose-200 bg-rose-50/50 p-4 text-xs text-rose-950">
+              يرجى توضيح حالة الجهاز ومبررات فحص عدم الصلاحية للإصلاح / التكهين في حقل الوصف أدناه.
+            </div>
+
+            <div>
+              <label for="tkt-summary" class="block text-xs font-bold text-slate-700 mb-1">وصف المشكلة أو تفاصيل الطلب *</label>
+              <textarea id="tkt-summary" rows="3" placeholder="اكتب وصفًا واضحًا للبلاغ أو الطلب..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow cursor-pointer">
+                إرسال التذكرة / الطلب
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- سجل التذاكر والطلبات والإجراءات -->
+        <div class="space-y-3">
+          <h3 class="text-base font-extrabold text-slate-900">سجل التذاكر والطلبات والاعتمادات</h3>
+          <div id="tickets-list-container" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- 3) تبويب الأصول والباركود -->
+      <section data-tab-panel="assets" class="space-y-5">
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mb-4">تسجيل أصل جديد وإصدار باركود فريد</h2>
+          <form onsubmit="addNewAsset(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="asset-facility" class="block text-xs font-bold text-slate-700 mb-1">المنشأة</label>
+              <select id="asset-facility" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label for="asset-department" class="block text-xs font-bold text-slate-700 mb-1">القسم / الإدارة</label>
+              <select id="asset-department" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label for="asset-location" class="block text-xs font-bold text-slate-700 mb-1">المكان داخل القسم *</label>
+              <input id="asset-location" type="text" placeholder="مثال: غرفة الأشعة" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="asset-category" class="block text-xs font-bold text-slate-700 mb-1">النوع</label>
+              <select id="asset-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="كمبيوتر">كمبيوتر</option>
+                <option value="طابعة">طابعة</option>
+                <option value="ماكينة تصوير">ماكينة تصوير</option>
+              </select>
+            </div>
+            <div>
+              <label for="asset-brand" class="block text-xs font-bold text-slate-700 mb-1">الماركة *</label>
+              <input id="asset-brand" type="text" placeholder="HP / Dell / Ricoh" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="asset-model" class="block text-xs font-bold text-slate-700 mb-1">الموديل *</label>
+              <input id="asset-model" type="text" placeholder="LaserJet Pro M404dn" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="asset-serial" class="block text-xs font-bold text-slate-700 mb-1">الرقم التسلسلي S/N *</label>
+              <input id="asset-serial" type="text" placeholder="SN-..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="asset-status" class="block text-xs font-bold text-slate-700 mb-1">الحالة</label>
+              <select id="asset-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="يعمل">يعمل</option>
+                <option value="صيانة">صيانة</option>
+                <option value="مخزن">مخزن</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label for="asset-notes" class="block text-xs font-bold text-slate-700 mb-1">ملاحظات</label>
+              <input id="asset-notes" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm cursor-pointer">
+                حفظ الأصل وإصدار باركود
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm overflow-x-auto">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">سجل الأصول والباركود</h3>
+          <table class="w-full text-xs sm:text-sm border-collapse min-w-[780px]">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-3 text-right">الباركود</th>
+                <th class="p-3 text-right">المنشأة</th>
+                <th class="p-3 text-right">القسم</th>
+                <th class="p-3 text-right">المكان</th>
+                <th class="p-3 text-right">النوع</th>
+                <th class="p-3 text-right">الماركة والموديل</th>
+                <th class="p-3 text-right">S/N</th>
+                <th class="p-3 text-right">الحالة</th>
+                <th class="p-3 text-right">طباعة</th>
+              </tr>
+            </thead>
+            <tbody id="assets-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4) تبويب الأنظمة وتوقف التطبيقات -->
+      <section data-tab-panel="outages" class="space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- إدارة التطبيقات المركزية -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900">إدارة التطبيقات المركزية</h2>
+            <form onsubmit="addOrToggleApp(event)" class="flex gap-2">
+              <input id="new-app-name" type="text" placeholder="إضافة تطبيق جديد..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
+                إضافة
+              </button>
+            </form>
+            <div id="apps-management-list" class="space-y-2"></div>
+          </div>
+
+          <!-- تسجيل حادث توقف (مرة واحدة مرتبط بتطبيق واحد أو عدة تطبيقات) -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900">تسجيل حادث توقف تطبيقات</h2>
+            <form onsubmit="recordOutageIncident(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">التطبيقات المتأثرة (يمكن اختيار أكثر من تطبيق في حادث واحد)</label>
+                <div id="outage-apps-checkboxes" class="flex flex-wrap gap-2"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="outage-reason" class="block text-xs font-bold text-slate-700 mb-1">السبب</label>
+                  <select id="outage-reason" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+                    <option value="التطبيق">التطبيق</option>
+                    <option value="الشبكة الخارجية/الفايبر">الشبكة الخارجية/الفايبر</option>
+                    <option value="الشبكة الداخلية">الشبكة الداخلية</option>
+                    <option value="الكهرباء/UPS">الكهرباء/UPS</option>
+                    <option value="الخوادم">الخوادم</option>
+                    <option value="قاعدة البيانات">قاعدة البيانات</option>
+                    <option value="أخرى">أخرى</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="outage-severity" class="block text-xs font-bold text-slate-700 mb-1">النوع</label>
+                  <select id="outage-severity" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+                    <option value="توقف كلي">توقف كلي</option>
+                    <option value="توقف جزئي">توقف جزئي</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="outage-source" class="block text-xs font-bold text-slate-700 mb-1">المصدر</label>
+                  <select id="outage-source" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+                    <option value="مركزي">مركزي</option>
+                    <option value="محلي">محلي</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="outage-occurred-at" class="block text-xs font-bold text-slate-700 mb-1">وقت الحدوث</label>
+                  <input id="outage-occurred-at" type="text" value="2026-11-28 10:05" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" />
+                </div>
+                <div>
+                  <label for="outage-restored-at" class="block text-xs font-bold text-slate-700 mb-1">وقت العودة (اتركه فارغًا إن كان جاريًا)</label>
+                  <input id="outage-restored-at" type="text" placeholder="2026-11-28 10:30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" />
+                </div>
+                <div>
+                  <label for="outage-duration-min" class="block text-xs font-bold text-slate-700 mb-1">المدة (بالدقائق)</label>
+                  <input id="outage-duration-min" type="number" min="1" value="25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold cursor-pointer">
+                تسجيل حادث التوقف
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm overflow-x-auto">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">سجل حوادث توقف التطبيقات</h3>
+          <table class="w-full text-xs sm:text-sm border-collapse min-w-[760px]">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-3 text-right">رقم الحادث</th>
+                <th class="p-3 text-right">التطبيقات المرتبطة</th>
+                <th class="p-3 text-right">السبب</th>
+                <th class="p-3 text-right">النوع / المصدر</th>
+                <th class="p-3 text-right">الحدوث ← العودة</th>
+                <th class="p-3 text-right">المدة</th>
+                <th class="p-3 text-right">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="outages-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5) تبويب المخزن الرئيسي -->
+      <section data-tab-panel="inventory" class="space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- تسجيل توريد -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <h2 class="text-base font-extrabold text-slate-900 mb-3">تسجيل توريد للمخزن الرئيسي</h2>
+            <form onsubmit="handleInventorySupply(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="inv-supply-item" class="block text-xs font-bold text-slate-700 mb-1">الصنف</label>
+                  <select id="inv-supply-item" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+                </div>
+                <div>
+                  <label for="inv-supply-qty" class="block text-xs font-bold text-slate-700 mb-1">الكمية الموردة</label>
+                  <input id="inv-supply-qty" type="number" min="1" value="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="inv-supply-supplier" class="block text-xs font-bold text-slate-700 mb-1">المصدر / المورد</label>
+                  <input id="inv-supply-supplier" type="text" placeholder="اسم المورد أو جهة التوريد" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="inv-supply-doc" class="block text-xs font-bold text-slate-700 mb-1">رقم الفاتورة / المستند</label>
+                  <input id="inv-supply-doc" type="text" placeholder="DOC-..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer">
+                تأكيد التوريد وتحديث الطلبات المعلقة
+              </button>
+            </form>
+          </div>
+
+          <!-- تسجيل مرتجع / تسوية / جرد -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <h2 class="text-base font-extrabold text-slate-900 mb-3">مرتجع / تسوية / جرد</h2>
+            <form onsubmit="handleInventoryAdjustment(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="inv-adj-item" class="block text-xs font-bold text-slate-700 mb-1">الصنف</label>
+                  <select id="inv-adj-item" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+                </div>
+                <div>
+                  <label for="inv-adj-new-stock" class="block text-xs font-bold text-slate-700 mb-1">الرصيد الجديد بعد التسوية/الجرد</label>
+                  <input id="inv-adj-new-stock" type="number" min="0" value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <div>
+                <label for="inv-adj-reason" class="block text-xs font-bold text-slate-700 mb-1">سبب التسوية أو المرتجع</label>
+                <input id="inv-adj-reason" type="text" placeholder="مثال: مطابقة جرد فعلي أو مرتجع سليم" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold cursor-pointer">
+                حفظ التسوية / الجرد
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- الطلبات المعلقة بسبب نفاد الرصيد -->
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">الطلبات المعلقة لحين التوريد</h3>
+          <div id="pending-supply-tickets-box" class="space-y-2"></div>
+        </div>
+
+        <!-- جدول أرصدة المخزن الرئيسي -->
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm overflow-x-auto">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">أرصدة وتعريفات أصناف المخزن الرئيسي</h3>
+          <table class="w-full text-xs sm:text-sm border-collapse min-w-[780px]">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-3 text-right">الكود</th>
+                <th class="p-3 text-right">اسم الصنف</th>
+                <th class="p-3 text-right">الفئة</th>
+                <th class="p-3 text-right">التوافق مع الموديلات</th>
+                <th class="p-3 text-right">الرصيد</th>
+                <th class="p-3 text-right">حد إعادة الطلب</th>
+                <th class="p-3 text-right">الموقع</th>
+                <th class="p-3 text-right">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-items-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6) تبويب التقارير (المدمج به قسم تقارير المخزن الاحترافية) -->
+      <section data-tab-panel="reports" class="space-y-5">
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">التقارير والتحليلات الموحدة</h2>
+              <p class="text-xs text-slate-500">تقارير التذاكر والأنظمة وقسم تقارير المخزن المدمج داخل التبويب الأصلي.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-report-subtab="tickets" onclick="switchReportSubtab('tickets')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">
+                تقارير التذاكر والأنظمة
+              </button>
+              <button type="button" data-report-subtab="inventory" onclick="switchReportSubtab('inventory')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">
+                تقارير المخزن
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- فرع تقارير التذاكر والأنظمة -->
+        <div id="report-panel-tickets" class="space-y-4">
+          <div id="tickets-report-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </div>
+
+        <!-- فرع تقارير المخزن المدمجة -->
+        <div id="report-panel-inventory" class="hidden rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-extrabold text-teal-950">تقارير المخزن الاحترافية المدمجة</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportInventoryReportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
+                تصدير CSV (متوافق مع Excel)
+              </button>
+              <button type="button" onclick="printInventoryReport()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
+                طباعة / حفظ PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- أزرار أنواع تقارير المخزن السبعة -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-inv-report-btn="balances" onclick="switchInventoryReportType('balances')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+              تقرير الأرصدة
+            </button>
+            <button type="button" data-inv-report-btn="movements" onclick="switchInventoryReportType('movements')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+              تقرير الحركات
+            </button>
+            <button type="button" data-inv-report-btn="issues" onclick="switchInventoryReportType('issues')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+              الصرف حسب المنشأة
+            </button>
+            <button type="button" data-inv-report-btn="supplies" onclick="switchInventoryReportType('supplies')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+              تقرير التوريدات
+            </button>
+            <button type="button" data-inv-report-btn="adjustments" onclick="switchInventoryReportType('adjustments')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+              المرتجعات والتسويات
+            </button>
+            <button type="button" data-inv-report-btn="need" onclick="switchInventoryReportType('need')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+              تقرير الاحتياج
+            </button>
+            <button type="button" data-inv-report-btn="pending" onclick="switchInventoryReportType('pending')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+              الطلبات المعلقة
+            </button>
+          </div>
+
+          <!-- فلاتر تقارير المخزن -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select id="inv-rep-filter-facility" onchange="renderReports()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-slate-50"></select>
+            <select id="inv-rep-filter-type" onchange="renderReports()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-slate-50">
+              <option value="ALL">كل أنواع الحركات</option>
+              <option value="توريد">توريد</option>
+              <option value="صرف">صرف</option>
+              <option value="مرتجع/تسوية">مرتجع/تسوية</option>
+            </select>
+            <input id="inv-rep-filter-doc" type="text" oninput="renderReports()" placeholder="بحث برقم الطلب أو المستند..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" />
+          </div>
+
+          <!-- مؤشرات المخزن -->
+          <div id="inv-report-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+          <!-- جدول التقرير المختار -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table id="inv-report-table" class="w-full text-xs sm:text-sm border-collapse min-w-[760px]">
+              <thead id="inv-report-thead" class="bg-slate-100 text-slate-700"></thead>
+              <tbody id="inv-report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7) تبويب المنشآت والفرق والصلاحيات -->
+      <section data-tab-panel="facilities" class="space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- إضافة / إدارة يوزر وربط المنشآت -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900">إدارة اليوزرات والصلاحيات وربط الفرق</h2>
+            <form onsubmit="addOrUpdateUser(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="usr-name" class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم *</label>
+                  <input id="usr-name" type="text" placeholder="مثال: م. عمر حسن" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="usr-role" class="block text-xs font-bold text-slate-700 mb-1">الدور / الصلاحية</label>
+                  <select id="usr-role" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="technician">مهندس دعم فني (technician)</option>
+                    <option value="admin">مدير النظام (admin)</option>
+                    <option value="it_manager">مدير تقنية المعلومات (it_manager)</option>
+                    <option value="warehouse">مسؤول المخزن (warehouse)</option>
+                    <option value="facility_manager">مدير منشأة (facility_manager)</option>
+                    <option value="roles_admin">مسؤول الأنظمة والصلاحيات</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="usr-username" class="block text-xs font-bold text-slate-700 mb-1">اسم الدخول (إنجليزي) *</label>
+                  <input id="usr-username" type="text" dir="ltr" placeholder="tech.omar" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="usr-password" class="block text-xs font-bold text-slate-700 mb-1">كلمة مرور مؤقتة (اتركها فارغة للتوليد التلقائي)</label>
+                  <input id="usr-password" type="text" dir="ltr" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ربط بالمنشآت (يمكن اختيار أكثر من منشأة للفني)</label>
+                <div id="usr-facilities-checkboxes" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 rounded-xl border border-slate-200 bg-slate-50"></div>
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold cursor-pointer">
+                إضافة / حفظ المستخدم
+              </button>
+            </form>
+          </div>
+
+          <!-- ملخص المنشآت وفرق الدعم المرتبطة -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <h2 class="text-base font-extrabold text-slate-900">المنشآت وفرق الدعم الفني المرتبطة</h2>
+            <div id="facilities-summary-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm overflow-x-auto">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">قائمة المستخدمين والأدوار والصلاحيات</h3>
+          <table class="w-full text-xs sm:text-sm border-collapse min-w-[700px]">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-3 text-right">الاسم</th>
+                <th class="p-3 text-right">الدور</th>
+                <th class="p-3 text-right">المنشآت المرتبطة</th>
+                <th class="p-3 text-right">الحالة</th>
+                <th class="p-3 text-right">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="users-permissions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white border border-teal-100 shadow-2xl p-5 space-y-3">
+      <h3 class="text-base font-extrabold text-slate-900">تغيير كلمة المرور</h3>
+      <p id="pw-modal-hint" class="text-xs text-slate-500">8 أحرف على الأقل وتحتوي على حروف وأرقام.</p>
+      <div id="pw-current-wrap">
+        <label for="pw-current" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الحالية</label>
+        <input id="pw-current" type="password" autocomplete="current-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label for="pw-new" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الجديدة</label>
+        <input id="pw-new" type="password" autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label for="pw-confirm" class="block text-xs font-bold text-slate-700 mb-1">تأكيد كلمة المرور</label>
+        <input id="pw-confirm" type="password" autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <p id="pw-modal-error" class="hidden text-xs font-semibold text-rose-700"></p>
+      <div class="flex gap-2">
+        <button type="button" onclick="submitPasswordChange()" class="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold cursor-pointer">حفظ كلمة المرور</button>
+        <button type="button" id="pw-cancel-btn" onclick="closePasswordModal()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold cursor-pointer">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // الحالة العامة الموحدة للواجهة التفاعلية
+    const state = {
+      session: {
+        mode: 'gate', // 'gate' | 'guest' | 'staff'
+        role: 'guest',
+        userName: 'موظف المنشأة (دخول مباشر)',
+        email: '',
+        facilityId: 'F-01'
+      },
+      activeTab: 'tickets',
+      activeTrack: 'hw_issue',
+      activeReportSubtab: 'tickets',
+      activeInventoryReport: 'balances',
+      lastCreatedTicketId: null,
+      facilities: [
+        { id: 'F-01', name: 'مركز صحة الأسرة بالأربعين', type: 'مركز', active: true },
+        { id: 'F-02', name: 'مركز صحة الأسرة بالجناين', type: 'مركز', active: true },
+        { id: 'F-03', name: 'مركز صحة الأسرة بعتاقة', type: 'مركز', active: true },
+        { id: 'F-04', name: 'مركز صحة الأسرة بفيصل', type: 'مركز', active: true },
+        { id: 'F-05', name: 'مركز صحة الأسرة بالمستقبل', type: 'مركز', active: true },
+        { id: 'F-06', name: 'وحدة طب الأسرة بالصباح', type: 'وحدة', active: true },
+        { id: 'F-07', name: 'وحدة طب الأسرة بالملاحة', type: 'وحدة', active: true },
+        { id: 'F-08', name: 'وحدة طب الأسرة بكفر أحمد عبده', type: 'وحدة', active: true }
+      ],
+      departments: [
+        { id: 'D-01', facilityId: 'F-01', name: 'الاستقبال والعيادات الخارجية' },
+        { id: 'D-02', facilityId: 'F-01', name: 'المعمل والأشعة' },
+        { id: 'D-03', facilityId: 'F-01', name: 'الصيدلية وشؤون المرضى' },
+        { id: 'D-04', facilityId: 'F-02', name: 'الاستقبال والسجلات' },
+        { id: 'D-05', facilityId: 'F-06', name: 'العيادة الطبية والتمريض' }
+      ],
+      users: [
+        { id: 'U-01', name: 'م. أحمد محمود', role: 'admin', facilityIds: ['F-01', 'F-02', 'F-03', 'F-04', 'F-05'], active: true },
+        { id: 'U-02', name: 'م. سارة حسن', role: 'it_manager', facilityIds: ['F-01', 'F-02', 'F-03', 'F-04', 'F-05'], active: true },
+        { id: 'U-03', name: 'م. كريم عادل', role: 'technician', facilityIds: ['F-01', 'F-06'], active: true },
+        { id: 'U-04', name: 'م. منى إبراهيم', role: 'technician', facilityIds: ['F-01', 'F-02'], active: true },
+        { id: 'U-05', name: 'أ. محمود السيد', role: 'warehouse', facilityIds: ['F-01'], active: true },
+        { id: 'U-06', name: 'د. هالة مصطفى', role: 'facility_manager', facilityIds: ['F-01'], active: true },
+        { id: 'U-07', name: 'أ. طارق سمير', role: 'roles_admin', facilityIds: ['F-01'], active: true }
+      ],
+      assets: [
+        { id: 'A-101', barcode: 'SZ-PC-00101', facilityId: 'F-01', departmentId: 'D-01', location: 'شباك 1 - الاستقبال', category: 'كمبيوتر', brand: 'HP', model: 'ProDesk 400 G7', serial: 'SN-HP-99281', status: 'يعمل', notes: 'جهاز استقبال رئيسي' },
+        { id: 'A-102', barcode: 'SZ-PR-00102', facilityId: 'F-01', departmentId: 'D-01', location: 'كاونتر الاستقبال', category: 'طابعة', brand: 'HP', model: 'LaserJet Pro M404dn', serial: 'SN-PR-44102', status: 'يعمل', notes: 'طابعة فواتير واستعلامات' },
+        { id: 'A-103', barcode: 'SZ-CP-00103', facilityId: 'F-01', departmentId: 'D-02', location: 'غرفة التصوير', category: 'ماكينة تصوير', brand: 'Ricoh', model: 'IM 3500', serial: 'SN-CP-77812', status: 'صيانة', notes: 'ماكينة تصوير وثائق وتقارير' },
+        { id: 'A-104', barcode: 'SZ-PC-00104', facilityId: 'F-02', departmentId: 'D-04', location: 'مكتب الدخول', category: 'كمبيوتر', brand: 'Dell', model: 'OptiPlex 7090', serial: 'SN-DL-55190', status: 'يعمل', notes: 'جهاز تسجيل بيانات' }
+      ],
+      apps: [
+        { id: 'app-hp', name: 'HP', scope: 'مركزي', active: true },
+        { id: 'app-em', name: 'EM', scope: 'مركزي', active: true },
+        { id: 'app-ldm', name: 'LDM', scope: 'مركزي', active: true },
+        { id: 'app-pacs', name: 'PACS', scope: 'مركزي', active: true },
+        { id: 'app-em-report', name: 'EM Report', scope: 'مركزي', active: true },
+        { id: 'app-admin-console', name: 'Admin console', scope: 'مركزي', active: true }
+      ],
+      outages: [
+        {
+          id: 'OUT-2026-01',
+          appIds: ['app-hp', 'app-em', 'app-ldm', 'app-pacs', 'app-em-report', 'app-admin-console'],
+          reason: 'الشبكة الخارجية/الفايبر',
+          severity: 'توقف كلي',
+          source: 'مركزي',
+          occurredAt: '2026-11-28 08:15',
+          detectedAt: '2026-11-28 08:18',
+          startedAt: '2026-11-28 08:16',
+          restoredAt: '2026-11-28 08:52',
+          durationMinutes: 36,
+          status: 'مستعادة'
+        }
+      ],
+      inventoryItems: [
+        { id: 'INV-01', code: 'TON-404A', name: 'حبر أصلي HP 58A / CF258A', category: 'أحبار ومستهلكات', unit: 'عبوة', compatibleModels: ['LaserJet Pro M404dn'], stock: 14, reorderLevel: 5, unitCost: 2450, location: 'رف A-01', status: 'متاح' },
+        { id: 'INV-02', code: 'TON-RC3500', name: 'حبر ماكينة تصوير Ricoh IM 3500', category: 'أحبار ومستهلكات', unit: 'خرطوشة', compatibleModels: ['IM 3500'], stock: 2, reorderLevel: 4, unitCost: 3900, location: 'رف A-04', status: 'منخفض' },
+        { id: 'INV-03', code: 'DEV-PC-PRO', name: 'جهاز كمبيوتر مكتبي متكامل', category: 'أجهزة جديدة', unit: 'جهاز', compatibleModels: ['ProDesk 400 G7', 'OptiPlex 7090'], stock: 6, reorderLevel: 3, unitCost: 28500, location: 'ممر B-02', status: 'متاح' },
+        { id: 'INV-04', code: 'DEV-PR-LSR', name: 'طابعة ليزر شبكية عالية السرعة', category: 'أجهزة جديدة', unit: 'طابعة', compatibleModels: ['LaserJet Pro M404dn'], stock: 0, reorderLevel: 2, unitCost: 16200, location: 'ممر B-05', status: 'نفد' }
+      ],
+      inventoryTransactions: [
+        { id: 'TR-901', date: '2026-11-26 10:20', type: 'توريد', itemId: 'INV-01', qty: 10, beforeStock: 4, afterStock: 14, refDoc: 'INV-SUP-441', facilityId: 'F-01', recipient: 'المخزن الرئيسي', actor: 'أ. محمود السيد', notes: 'توريد دوري معتمد' },
+        { id: 'TR-902', date: '2026-11-27 12:05', type: 'صرف', itemId: 'INV-02', qty: 2, beforeStock: 4, afterStock: 2, refDoc: 'TKT-5002', facilityId: 'F-01', recipient: 'م. كريم عادل', actor: 'أ. محمود السيد', notes: 'صرف مرتبط بتذكرة' },
+        { id: 'TR-903', date: '2026-11-27 14:40', type: 'مرتجع/تسوية', itemId: 'INV-04', qty: 0, beforeStock: 0, afterStock: 0, refDoc: 'ADJ-109', facilityId: 'F-01', recipient: 'المخزن الرئيسي', actor: 'أ. محمود السيد', notes: 'جرد وتطابق رصيد صفري' }
+      ],
+      tickets: [
+        {
+          id: 'TKT-5001',
+          track: 'hw_issue',
+          requesterName: 'أ. دعاء سعيد',
+          requesterPhone: '01012345678',
+          facilityId: 'F-01',
+          departmentId: 'D-01',
+          assetBarcode: 'SZ-PC-00101',
+          priority: 'عاجل',
+          status: 'قيد المعالجة',
+          assignee: 'م. كريم عادل',
+          resolver: '',
+          createdAt: '2026-11-28 09:05',
+          resolvedAt: '',
+          solution: '',
+          summary: 'بطء شديد وانقطاع اتصال الشبكة على جهاز الاستقبال',
+          techApproved: true,
+          rejected: false,
+          pendingSupply: false,
+          receivedInstalled: false,
+          history: [
+            { at: '2026-11-28 09:05', actor: 'أ. دعاء سعيد', action: 'فتح بلاغ عطل جهاز/شبكة' },
+            { at: '2026-11-28 09:12', actor: 'م. كريم عادل', action: 'تأكيد استلام البلاغ والبدء في الفحص' }
+          ]
+        },
+        {
+          id: 'TKT-5002',
+          track: 'consumables_req',
+          requesterName: 'أ. شريف نبيل',
+          requesterPhone: '01223344556',
+          facilityId: 'F-01',
+          departmentId: 'D-01',
+          assetBarcode: 'SZ-PR-00102',
+          itemId: 'INV-01',
+          qty: 1,
+          priority: 'عادي',
+          status: 'بانتظار الصرف من المخزن',
+          assignee: 'م. كريم عادل',
+          resolver: '',
+          createdAt: '2026-11-28 09:30',
+          resolvedAt: '',
+          solution: '',
+          summary: 'طلب حبر متوافق مع طابعة LaserJet Pro M404dn',
+          techApproved: true,
+          rejected: false,
+          pendingSupply: false,
+          receivedInstalled: false,
+          history: [
+            { at: '2026-11-28 09:30', actor: 'أ. شريف نبيل', action: 'إنشاء طلب أحبار ومستهلكات' }
+          ]
+        },
+        {
+          id: 'TKT-5003',
+          track: 'new_device_req',
+          requesterName: 'د. هالة مصطفى',
+          requesterPhone: '01199887766',
+          facilityId: 'F-01',
+          departmentId: 'D-02',
+          itemId: 'INV-04',
+          qty: 1,
+          priority: 'عادي',
+          status: 'مرفوض من الدعم الفني',
+          assignee: 'م. منى إبراهيم',
+          resolver: '',
+          createdAt: '2026-11-27 15:10',
+          resolvedAt: '',
+          solution: '',
+          summary: 'طلب طابعة ليزر شبكية إضافية لقسم المعمل',
+          techApproved: false,
+          rejected: true,
+          pendingSupply: false,
+          receivedInstalled: false,
+          history: [
+            { at: '2026-11-27 15:10', actor: 'د. هالة مصطفى', action: 'تقديم طلب جهاز جديد' },
+            { at: '2026-11-27 16:00', actor: 'م. منى إبراهيم', action: 'رفض الطلب فنيًا لعدم الحاجة الإضافية حاليًا' }
+          ]
+        }
+      ],
+      notifications: [
+        { id: 'N-01', target: 'technician', facilityId: 'F-01', text: 'بلاغ جديد #TKT-5001 في مركز صحة الأسرة بالأربعين', time: '09:05 ص', read: false },
+        { id: 'N-02', target: 'warehouse', facilityId: 'F-01', text: 'تنبيه مخزن: حبر Ricoh IM 3500 وصل إلى حد إعادة الطلب (2 متبقي)', time: '09:15 ص', read: false },
+        { id: 'N-03', target: 'warehouse', facilityId: 'F-01', text: 'تنبيه مخزن: طابعة ليزر شبكية رصيدها صفري (0)', time: '09:20 ص', read: false }
+      ]
+    };
+
+    const ROLE_LABELS = {
+      admin: 'مدير النظام (admin)',
+      it_manager: 'مدير تقنية المعلومات (it_manager)',
+      technician: 'مهندس دعم فني (technician)',
+      warehouse: 'مسؤول المخزن (warehouse)',
+      facility_manager: 'مدير منشأة (facility_manager)',
+      roles_admin: 'مسؤول الأنظمة والصلاحيات',
+      guest: 'موظف منشأة / ضيف (guest)'
+    };
+
+    const TAB_ACCESS = {
+      admin: ['dashboard', 'tickets', 'assets', 'outages', 'inventory', 'reports', 'facilities'],
+      it_manager: ['dashboard', 'tickets', 'assets', 'outages', 'inventory', 'reports', 'facilities'],
+      roles_admin: ['dashboard', 'facilities'],
+      technician: ['dashboard', 'tickets', 'assets', 'outages', 'reports'],
+      warehouse: ['tickets', 'inventory', 'reports'],
+      facility_manager: ['dashboard', 'tickets', 'assets'],
+      guest: ['tickets']
+    };
+    const PRIVILEGED_ROLES = ['admin', 'it_manager', 'roles_admin'];
+    const SEED_USERNAMES = { 'U-01': 'admin', 'U-02': 'itmanager', 'U-03': 'tech.karim', 'U-04': 'tech.mona', 'U-05': 'store', 'U-06': 'fm.hala', 'U-07': 'roles' };
+    const STORE_KEY = 'suez_helpdesk_v2';
+    const LOCK_KEY = 'suez_login_lock_v1';
+    const PERSIST = ['facilities', 'departments', 'users', 'assets', 'apps', 'outages', 'inventoryItems', 'inventoryTransactions', 'tickets', 'notifications'];
+    let idleTimer = null;
+    let pwChangeForced = false;
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+    function nowText() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+    function allowedTabs() { return TAB_ACCESS[state.session.role] || ['tickets']; }
+    function canTechAct() { return ['admin', 'it_manager', 'technician'].includes(state.session.role); }
+    function canManageStore() { return ['admin', 'it_manager', 'warehouse'].includes(state.session.role); }
+    function canManageUsers() { return ['admin', 'it_manager', 'roles_admin'].includes(state.session.role); }
+    function visibleFacilityIds() {
+      return ['technician', 'facility_manager'].includes(state.session.role) ? (state.session.facilityIds || []) : null;
+    }
+    function inScope(facilityId) { const v = visibleFacilityIds(); return !v || v.includes(facilityId); }
+    function deny(ok) { if (!ok) showBanner('ليس لديك صلاحية لتنفيذ هذا الإجراء.', 'error'); return !ok; }
+
+    function saveState() {
+      try { const o = {}; PERSIST.forEach((k) => (o[k] = state[k])); localStorage.setItem(STORE_KEY, JSON.stringify(o)); } catch (e) {}
+    }
+    function loadState() {
+      try {
+        const o = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+        if (o) PERSIST.forEach((k) => { if (Array.isArray(o[k])) state[k] = o[k]; });
+      } catch (e) {}
+    }
+    function ensureSeedUsers() {
+      state.users.forEach((u) => {
+        if (!u.username && SEED_USERNAMES[u.id]) u.username = SEED_USERNAMES[u.id];
+        if (u.passHash === undefined) { u.passHash = ''; u.salt = ''; u.mustChange = true; }
+      });
+    }
+
+    function randomHex(bytes = 16) {
+      const a = new Uint8Array(bytes);
+      (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => (a[i] = Math.floor(Math.random() * 256)));
+      return Array.from(a).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    function genTempPassword() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+      const a = new Uint8Array(10);
+      (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => (a[i] = Math.floor(Math.random() * 256)));
+      return Array.from(a).map((b) => chars[b % chars.length]).join('') + '7';
+    }
+    async function hashPass(pass, salt) {
+      const enc = new TextEncoder();
+      if (window.crypto && crypto.subtle) {
+        const key = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 120000, hash: 'SHA-256' }, key, 256);
+        return Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 5381; const str = salt + pass;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+      return 'x' + h.toString(16);
+    }
+    function validPassword(p, username) {
+      return p.length >= 8 && /[A-Za-z\u0600-\u06FF]/.test(p) && /\d/.test(p) && p.toLowerCase() !== String(username || '').toLowerCase();
+    }
+
+    function getLocks() { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || '{}'); } catch (e) { return {}; } }
+    function setLocks(o) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(o)); } catch (e) {} }
+    function registerFail(username) {
+      const o = getLocks(); const r = o[username] || { count: 0, until: 0 };
+      r.count += 1;
+      if (r.count >= 5) { r.until = Date.now() + 5 * 60 * 1000; r.count = 0; }
+      o[username] = r; setLocks(o);
+    }
+    function showLoginError(msg) {
+      const el = document.getElementById('login-error');
+      if (!el) return;
+      el.textContent = msg; el.classList.toggle('hidden', !msg);
+    }
+    function resetIdle() {
+      clearTimeout(idleTimer);
+      if (state.session.mode !== 'staff') return;
+      idleTimer = setTimeout(() => { logoutToGate(); showLoginError('تم تسجيل الخروج تلقائيًا لعدم النشاط.'); }, 30 * 60 * 1000);
+    }
+    ['click', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, resetIdle, { passive: true }));
+
+    function openPasswordModal(forced) {
+      pwChangeForced = !!forced;
+      ['pw-current', 'pw-new', 'pw-confirm'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      document.getElementById('pw-modal-error')?.classList.add('hidden');
+      document.getElementById('pw-current-wrap')?.classList.toggle('hidden', pwChangeForced);
+      document.getElementById('pw-cancel-btn')?.classList.toggle('hidden', pwChangeForced);
+      const hint = document.getElementById('pw-modal-hint');
+      if (hint) hint.textContent = pwChangeForced ? 'هذه كلمة مرور مؤقتة. اختر كلمة مرور جديدة (8 أحرف على الأقل، حروف وأرقام) للمتابعة.' : '8 أحرف على الأقل وتحتوي على حروف وأرقام.';
+      document.getElementById('pw-modal')?.classList.remove('hidden');
+    }
+    function closePasswordModal() { if (!pwChangeForced) document.getElementById('pw-modal')?.classList.add('hidden'); }
+    async function submitPasswordChange() {
+      const err = document.getElementById('pw-modal-error');
+      const fail = (m) => { if (err) { err.textContent = m; err.classList.remove('hidden'); } };
+      const user = state.users.find((u) => u.id === state.session.userId);
+      if (!user) return;
+      const cur = document.getElementById('pw-current')?.value || '';
+      const np = document.getElementById('pw-new')?.value || '';
+      const cf = document.getElementById('pw-confirm')?.value || '';
+      if (!pwChangeForced && (await hashPass(cur, user.salt)) !== user.passHash) return fail('كلمة المرور الحالية غير صحيحة.');
+      if (!validPassword(np, user.username)) return fail('كلمة المرور ضعيفة: 8 أحرف على الأقل وتحتوي على حروف وأرقام.');
+      if (np !== cf) return fail('تأكيد كلمة المرور غير مطابق.');
+      user.salt = randomHex(); user.passHash = await hashPass(np, user.salt); user.mustChange = false;
+      pwChangeForced = false;
+      document.getElementById('pw-modal')?.classList.add('hidden');
+      showBanner('تم تغيير كلمة المرور بنجاح.', 'success');
+    }
+
+    async function resetUserPassword(userId) {
+      if (deny(canManageUsers())) return;
+      const u = state.users.find((x) => x.id === userId);
+      if (!u) return;
+      if (PRIVILEGED_ROLES.includes(u.role) && state.session.role !== 'admin') { deny(false); return; }
+      if (!u.username) { showBanner('حدد اسم دخول لهذا المستخدم أولًا من نموذج الإضافة (بنفس الاسم لتحديثه).', 'warn'); return; }
+      const temp = genTempPassword();
+      u.salt = randomHex(); u.passHash = await hashPass(temp, u.salt); u.mustChange = true;
+      renderFacilitiesTeams();
+      showBanner(`كلمة المرور المؤقتة للمستخدم ${u.name}: ${temp} — سلّمها له مباشرة، وسيُطلب منه تغييرها عند أول دخول.`, 'warn');
+    }
+
+    function showBanner(msg, type = 'info') {
+      saveState();
+      const box = document.getElementById('status-banner');
+      if (!box) return;
+      const styles = {
+        info: 'bg-teal-50 text-teal-900 border-teal-200',
+        success: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+        warn: 'bg-amber-50 text-amber-900 border-amber-200',
+        error: 'bg-rose-50 text-rose-900 border-rose-200'
+      };
+      box.className = `mb-4 rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+      box.innerHTML = `<span>${msg}</span><button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-xs opacity-70 hover:opacity-100 cursor-pointer">إغلاق</button>`;
+      box.classList.remove('hidden');
+    }
+
+    function getFacilityName(id) {
+      const f = state.facilities.find((item) => item.id === id);
+      return f ? f.name : 'غير محدد';
+    }
+
+    function getDepartmentName(id) {
+      const d = state.departments.find((item) => item.id === id);
+      return d ? d.name : 'غير محدد';
+    }
+
+    function getItemName(id) {
+      const item = state.inventoryItems.find((i) => i.id === id);
+      return item ? `${item.name} (${item.code})` : 'صنف غير محدد';
+    }
+
+    function canViewTechnicalAlerts() {
+      return ['admin', 'it_manager', 'technician', 'facility_manager', 'roles_admin'].includes(state.session.role);
+    }
+
+    function isWarehouseOnly() {
+      return state.session.role === 'warehouse';
+    }
+
+    function applySessionPermissions() {
+      const gateEl = document.getElementById('auth-gate-screen');
+      const shellEl = document.getElementById('main-app-shell');
+      const roleBadge = document.getElementById('session-role-badge');
+      const userBadge = document.getElementById('session-user-badge');
+      const outageBanner = document.getElementById('outage-emergency-banner');
+
+      if (state.session.mode === 'gate') {
+        if (gateEl) gateEl.classList.remove('hidden');
+        if (shellEl) shellEl.classList.add('hidden');
+        return;
+      }
+
+      if (gateEl) gateEl.classList.add('hidden');
+      if (shellEl) shellEl.classList.remove('hidden');
+
+      if (roleBadge) roleBadge.textContent = ROLE_LABELS[state.session.role] || state.session.role;
+      document.getElementById('change-pass-btn')?.classList.toggle('hidden', state.session.mode !== 'staff');
+      if (userBadge) userBadge.textContent = `${state.session.userName} • ${getFacilityName(state.session.facilityId)}`;
+
+      if (outageBanner) {
+        if (canViewTechnicalAlerts()) {
+          outageBanner.classList.remove('hidden');
+        } else {
+          outageBanner.classList.add('hidden');
+        }
+      }
+
+      const allowed = allowedTabs();
+      document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+        btn.classList.toggle('hidden', !allowed.includes(btn.getAttribute('data-tab-btn')));
+      });
+      if (!allowed.includes(state.activeTab)) state.activeTab = allowed[0];
+
+      syncRequesterFields();
+      switchTab(state.activeTab);
+      renderNotifications();
+      renderDashboard();
+      renderTicketsList();
+      renderAssets();
+      renderAppsAndOutages();
+      renderInventory();
+      renderReports();
+      renderFacilitiesTeams();
+    }
+
+    function normalizePhone(v) {
+      const ar = '٠١٢٣٤٥٦٧٨٩';
+      return String(v || '').replace(/[٠-٩]/g, (d) => ar.indexOf(d)).replace(/\D/g, '');
+    }
+
+    function escapeText(v) {
+      return String(v ?? '').trim().replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function enterAsGuest() {
+      const errEl = document.getElementById('guest-entry-error');
+      const rawName = (document.getElementById('guest-name')?.value || '').trim().replace(/\s+/g, ' ');
+      const phone = normalizePhone(document.getElementById('guest-phone')?.value);
+      let msg = '';
+      if (rawName.split(' ').filter(Boolean).length < 2 || rawName.length < 5) {
+        msg = 'يرجى كتابة الاسم بالكامل (الاسم الأول والأخير على الأقل).';
+      } else if (!/^01[0125]\d{8}$/.test(phone)) {
+        msg = 'يرجى إدخال رقم تليفون صحيح من 11 رقمًا يبدأ بـ 01.';
+      }
+      if (msg) {
+        if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+        return;
+      }
+      if (errEl) errEl.classList.add('hidden');
+
+      state.session = {
+        mode: 'guest',
+        role: 'guest',
+        userName: escapeText(rawName),
+        phone,
+        email: '',
+        facilityId: state.facilities[0]?.id || 'F-01'
+      };
+      state.activeTab = 'tickets';
+      applySessionPermissions();
+      showBanner('تم تسجيل بياناتك. يمكنك الآن كتابة البلاغ أو الطلب.', 'success');
+    }
+
+    function syncRequesterFields() {
+      const nameEl = document.getElementById('tkt-requester-name');
+      const phoneEl = document.getElementById('tkt-requester-phone');
+      if (!nameEl || !phoneEl) return;
+      if (state.session.mode === 'guest') {
+        nameEl.value = state.session.userName.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+        phoneEl.value = state.session.phone || '';
+        nameEl.readOnly = true;
+        phoneEl.readOnly = true;
+        nameEl.dataset.locked = '1';
+        phoneEl.dataset.locked = '1';
+      } else {
+        [nameEl, phoneEl].forEach((el) => {
+          el.readOnly = false;
+          if (el.dataset.locked === '1') { el.value = ''; el.dataset.locked = ''; }
+        });
+      }
+    }
+
+    async function handleStaffLogin(e) {
+      e.preventDefault();
+      showLoginError('');
+      const username = (document.getElementById('login-email')?.value || '').trim().toLowerCase();
+      const pass = document.getElementById('login-password')?.value || '';
+      if (!username || !pass) { showLoginError('يرجى إدخال اسم المستخدم وكلمة المرور.'); return; }
+
+      const locks = getLocks();
+      if ((locks[username]?.until || 0) > Date.now()) {
+        showLoginError(`تم إيقاف المحاولات مؤقتًا. حاول بعد ${Math.ceil((locks[username].until - Date.now()) / 60000)} دقيقة.`);
+        return;
+      }
+
+      const user = state.users.find((u) => (u.username || '').toLowerCase() === username);
+      let ok = false;
+      if (user && user.active) {
+        if (user.passHash) {
+          ok = (await hashPass(pass, user.salt)) === user.passHash;
+        } else if (user.role === 'admin' && !state.users.some((u) => u.role === 'admin' && u.passHash)) {
+          if (!validPassword(pass, username)) { showLoginError('أول دخول للمدير: اختر كلمة مرور قوية (8 أحرف على الأقل، حروف وأرقام) وستُحفظ كما كتبتها.'); return; }
+          user.salt = randomHex(); user.passHash = await hashPass(pass, user.salt); user.mustChange = false; ok = true;
+        }
+      }
+      if (!ok) { registerFail(username); showLoginError('اسم المستخدم أو كلمة المرور غير صحيحة.'); return; }
+
+      const o = getLocks(); delete o[username]; setLocks(o);
+      user.lastLogin = nowText();
+      state.session = {
+        mode: 'staff',
+        role: user.role,
+        userId: user.id,
+        userName: user.name,
+        email: user.username,
+        facilityId: user.facilityIds?.[0] || 'F-01',
+        facilityIds: [...(user.facilityIds || [])]
+      };
+      state.activeTab = allowedTabs()[0];
+      ['login-email', 'login-password'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      applySessionPermissions();
+      resetIdle();
+      showBanner(`تم تسجيل الدخول بنجاح بصلاحية: ${ROLE_LABELS[user.role] || user.role}`, 'success');
+      if (user.mustChange) openPasswordModal(true);
+    }
+
+    function logoutToGate() {
+      clearTimeout(idleTimer);
+      document.getElementById('pw-modal')?.classList.add('hidden');
+      pwChangeForced = false;
+      ['guest-name', 'guest-phone'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      document.getElementById('created-ticket-receipt-box')?.classList.add('hidden');
+      state.session = {
+        mode: 'gate',
+        role: 'guest',
+        userName: '',
+        email: '',
+        facilityId: 'F-01'
+      };
+      applySessionPermissions();
+    }
+
+    function switchTab(tabName) {
+      if (state.session.mode !== 'gate' && !allowedTabs().includes(tabName)) tabName = allowedTabs()[0];
+      state.activeTab = tabName;
+      document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+        const active = btn.getAttribute('data-tab-btn') === tabName;
+        btn.classList.toggle('bg-teal-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-teal-950/60', !active);
+        btn.classList.toggle('text-teal-100', !active);
+      });
+
+      document.querySelectorAll('[data-tab-panel]').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.getAttribute('data-tab-panel') !== tabName);
+      });
+    }
+
+    function selectTrack(track) {
+      state.activeTrack = track;
+      document.querySelectorAll('[data-track-btn]').forEach((btn) => {
+        const active = btn.getAttribute('data-track-btn') === track;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-teal-600', active);
+        btn.classList.toggle('bg-teal-50', active);
+      });
+
+      const hwFields = document.getElementById('track-fields-hw');
+      const appFields = document.getElementById('track-fields-app');
+      const devFields = document.getElementById('track-fields-new-device');
+      const consFields = document.getElementById('track-fields-consumables');
+      const scrapFields = document.getElementById('track-fields-scrap');
+
+      if (hwFields) hwFields.classList.toggle('hidden', track !== 'hw_issue');
+      if (appFields) appFields.classList.toggle('hidden', track !== 'app_issue');
+      if (devFields) devFields.classList.toggle('hidden', track !== 'new_device_req');
+      if (consFields) consFields.classList.toggle('hidden', track !== 'consumables_req');
+      if (scrapFields) scrapFields.classList.toggle('hidden', track !== 'scrap_eval');
+
+      populateDepartmentAssets();
+      populateConsumablesByPrinter();
+    }
+
+    function populateDepartmentsSelect() {
+      const facSelect = document.getElementById('tkt-facility');
+      const deptSelect = document.getElementById('tkt-department');
+      if (!facSelect || !deptSelect) return;
+
+      const selectedFac = facSelect.value;
+      const filteredDepts = state.departments.filter((d) => d.facilityId === selectedFac);
+      deptSelect.innerHTML = '<option value="">اختر القسم / الإدارة</option>';
+      filteredDepts.forEach((d) => {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = d.name;
+        deptSelect.appendChild(opt);
+      });
+      populateDepartmentAssets();
+    }
+
+    function populateDepartmentAssets() {
+      const facId = document.getElementById('tkt-facility')?.value || '';
+      const deptId = document.getElementById('tkt-department')?.value || '';
+      const assetSelect = document.getElementById('tkt-hw-asset');
+      const printerSelect = document.getElementById('tkt-cons-printer');
+
+      if (assetSelect) {
+        const list = state.assets.filter((a) => a.facilityId === facId && (!deptId || a.departmentId === deptId));
+        assetSelect.innerHTML = '<option value="">اختر الجهاز المسجل بالقسم</option>';
+        list.forEach((a) => {
+          const opt = document.createElement('option');
+          opt.value = a.barcode;
+          opt.textContent = `${a.category} - ${a.brand} ${a.model} | مكان: ${a.location} | S/N: ${a.serial} (${a.barcode})`;
+          assetSelect.appendChild(opt);
+        });
+      }
+
+      if (printerSelect) {
+        const printers = state.assets.filter(
+          (a) => a.facilityId === facId && ['طابعة', 'ماكينة تصوير'].includes(a.category)
+        );
+        printerSelect.innerHTML = '<option value="">اختر الطابعة أو ماكينة التصوير</option>';
+        printers.forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = p.model;
+          opt.textContent = `${p.category} - ${p.model} (${p.barcode}) - ${p.location}`;
+          printerSelect.appendChild(opt);
+        });
+      }
+      populateConsumablesByPrinter();
+    }
+
+    function populateConsumablesByPrinter() {
+      const printerModel = document.getElementById('tkt-cons-printer')?.value || '';
+      const itemSelect = document.getElementById('tkt-cons-item');
+      if (!itemSelect) return;
+
+      const compatible = state.inventoryItems.filter(
+        (item) => item.category === 'أحبار ومستهلكات' && (!printerModel || item.compatibleModels.includes(printerModel))
+      );
+
+      itemSelect.innerHTML = '<option value="">اختر الحبر أو المستهلك المتوافق</option>';
+      compatible.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.unit})`;
+        itemSelect.appendChild(opt);
+      });
+    }
+
+    function lookupBarcodeInput() {
+      const codeInput = document.getElementById('tkt-barcode-lookup');
+      const infoBox = document.getElementById('tkt-barcode-result');
+      if (!codeInput || !infoBox) return;
+
+      const code = codeInput.value.trim().toUpperCase();
+      if (!code) {
+        infoBox.textContent = 'أدخل أو امسح كود الباركود لتحديد الجهاز والقسم والمنشأة تلقائيًا.';
+        return;
+      }
+
+      const found = state.assets.find((a) => a.barcode.toUpperCase() === code || a.serial.toUpperCase() === code);
+      if (!found) {
+        infoBox.textContent = `لم يتم العثور على أصل مسجل بالكود (${code}). يمكنك متابعة التسجيل أو اختيار القسم يدويًا.`;
+        return;
+      }
+
+      const facEl = document.getElementById('tkt-facility');
+      const deptEl = document.getElementById('tkt-department');
+      const assetEl = document.getElementById('tkt-hw-asset');
+      if (facEl) facEl.value = found.facilityId;
+      populateDepartmentsSelect();
+      if (deptEl) deptEl.value = found.departmentId;
+      populateDepartmentAssets();
+      if (assetEl) assetEl.value = found.barcode;
+
+      infoBox.textContent = `تم التحديد تلقائيًا: ${getFacilityName(found.facilityId)} / ${getDepartmentName(found.departmentId)} — ${found.category} (${found.brand} ${found.model})، المكان: ${found.location}.`;
+    }
+
+    function nextTicketId() {
+      let max = 5000;
+      state.tickets.forEach((t) => {
+        const n = parseInt(String(t.id).replace(/\D/g, ''), 10);
+        if (n > max) max = n;
+      });
+      return `TKT-${max + 1}`;
+    }
+
+    function ensureDefaultDepartments() {
+      state.facilities.forEach((f, i) => {
+        if (!state.departments.some((d) => d.facilityId === f.id)) {
+          state.departments.push({ id: `D-A${i + 1}`, facilityId: f.id, name: 'الاستقبال والعيادات' });
+        }
+      });
+    }
+
+    function handleTicketSubmit(e) {
+      e.preventDefault();
+      const isGuest = state.session.mode === 'guest';
+      const name = isGuest ? state.session.userName : escapeText(document.getElementById('tkt-requester-name')?.value);
+      const phone = isGuest ? state.session.phone : normalizePhone(document.getElementById('tkt-requester-phone')?.value);
+      const facilityId = document.getElementById('tkt-facility')?.value || '';
+      const departmentId = document.getElementById('tkt-department')?.value || '';
+      const summary = (document.getElementById('tkt-summary')?.value || '').trim();
+
+      if (!name || phone.length < 8) {
+        showBanner('يرجى إدخال اسم مقدم الطلب ورقم هاتف صحيح كامل قبل إرسال التذكرة.', 'error');
+        return;
+      }
+      if (!facilityId || !departmentId || !summary) {
+        showBanner('يرجى استكمال اختيار المنشأة والقسم ووصف البلاغ/الطلب.', 'warn');
+        return;
+      }
+
+      const track = state.activeTrack;
+      let status = 'جديد';
+      let itemId = '';
+      let qty = 1;
+      let assetBarcode = document.getElementById('tkt-hw-asset')?.value || '';
+      let pendingSupply = false;
+
+      if (track === 'app_issue') {
+        const appVal = document.getElementById('tkt-app-name')?.value || '';
+        if (!appVal) {
+          showBanner('اختيار التطبيق/النظام إلزامي في مسار عطل نظام/تطبيق.', 'error');
+          return;
+        }
+        assetBarcode = '';
+        status = 'بلاغ تطبيق مفتوح';
+      } else if (track === 'new_device_req') {
+        itemId = document.getElementById('tkt-dev-item')?.value || 'INV-03';
+        qty = Math.max(1, Number(document.getElementById('tkt-dev-qty')?.value || 1));
+        status = 'بانتظار موافقة الدعم الفني للصرف';
+      } else if (track === 'consumables_req') {
+        itemId = document.getElementById('tkt-cons-item')?.value || '';
+        qty = Math.max(1, Number(document.getElementById('tkt-cons-qty')?.value || 1));
+        if (!itemId) {
+          showBanner('يرجى اختيار الطابعة/ماكينة التصوير والصنف المتوافق.', 'warn');
+          return;
+        }
+        const invItem = state.inventoryItems.find((i) => i.id === itemId);
+        if (!invItem || invItem.stock < qty) {
+          pendingSupply = true;
+          status = 'تم تسجيل الطلب لحين توريد الصنف';
+        } else {
+          status = 'بانتظار صرف المخزن';
+        }
+      } else if (track === 'scrap_eval') {
+        status = 'فحص تكهين / غير قابل للإصلاح';
+      }
+
+      const newId = nextTicketId();
+      const nowStr = nowText();
+      const facilityTech = state.users.find((u) => u.role === 'technician' && u.facilityIds.includes(facilityId));
+
+      const ticket = {
+        id: newId,
+        track,
+        requesterName: name,
+        requesterPhone: phone,
+        facilityId,
+        departmentId,
+        assetBarcode,
+        itemId,
+        qty,
+        priority: document.getElementById('tkt-priority')?.value || 'عادي',
+        status,
+        assignee: facilityTech ? facilityTech.name : 'فريق الدعم الفني',
+        resolver: '',
+        createdAt: nowStr,
+        resolvedAt: '',
+        solution: '',
+        summary,
+        techApproved: track !== 'new_device_req',
+        rejected: false,
+        pendingSupply,
+        receivedInstalled: false,
+        history: [{ at: nowStr, actor: name, action: `إنشاء تذكرة (${track}) بالحالة: ${status}` }]
+      };
+
+      state.tickets.unshift(ticket);
+      state.lastCreatedTicketId = newId;
+      (state.session.createdIds ||= []).push(newId);
+
+      if (track !== 'consumables_req' && track !== 'new_device_req') {
+        state.notifications.unshift({
+          id: `N-${Date.now()}`,
+          target: 'technician',
+          facilityId,
+          text: `تذكرة جديدة #${newId} في ${getFacilityName(facilityId)} بواسطة ${name}`,
+          time: 'الآن',
+          read: false
+        });
+      }
+
+      renderCreatedTicketReceipt(ticket);
+      renderTicketsList();
+      renderDashboard();
+      renderNotifications();
+      showBanner(`تم تسجيل التذكرة #${newId} بنجاح. يمكنك طباعتها أو حفظها كـ PDF فورًا.`, 'success');
+    }
+
+    function renderCreatedTicketReceipt(ticket) {
+      const box = document.getElementById('created-ticket-receipt-box');
+      const content = document.getElementById('printable-ticket-content');
+      if (!box || !content || !ticket) return;
+
+      content.innerHTML = `
+        <div class="border border-slate-300 rounded-2xl p-5 bg-white text-slate-900">
+          <div class="flex items-center justify-between border-b pb-3 mb-3">
+            <div>
+              <p class="text-xs text-slate-500">فرع الهيئة العامة للرعاية الصحية بالسويس</p>
+              <h4 class="font-bold text-base text-teal-900">إيصال تذكرة / طلب رقم: ${ticket.id}</h4>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">${ticket.status}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+            <div><span class="font-semibold text-slate-600">مقدم الطلب:</span> ${ticket.requesterName}</div>
+            <div><span class="font-semibold text-slate-600">رقم الهاتف:</span> ${ticket.requesterPhone}</div>
+            <div><span class="font-semibold text-slate-600">المنشأة:</span> ${getFacilityName(ticket.facilityId)}</div>
+            <div><span class="font-semibold text-slate-600">القسم:</span> ${getDepartmentName(ticket.departmentId)}</div>
+            <div><span class="font-semibold text-slate-600">تاريخ الإنشاء:</span> ${ticket.createdAt}</div>
+            <div><span class="font-semibold text-slate-600">الأولوية:</span> ${ticket.priority}</div>
+          </div>
+          <div class="mt-3 pt-3 border-t text-xs sm:text-sm">
+            <span class="font-semibold text-slate-600">الوصف / التفاصيل:</span>
+            <p class="mt-1 text-slate-800">${ticket.summary}</p>
+          </div>
+        </div>
+      `;
+      box.classList.remove('hidden');
+    }
+
+    function printHtml(html) {
+      let root = document.getElementById('print-root');
+      if (!root) {
+        root = document.createElement('div');
+        root.id = 'print-root';
+        document.body.appendChild(root);
+      }
+      root.innerHTML = html;
+      window.addEventListener('afterprint', () => { root.innerHTML = ''; }, { once: true });
+      setTimeout(() => {
+        try {
+          window.print();
+        } catch (err) {
+          showBanner('تعذر فتح نافذة الطباعة. افتح الصفحة مباشرة في المتصفح (وليس داخل معاينة مضمنة) ثم أعد المحاولة.', 'error');
+        }
+      }, 150);
+    }
+
+    function printInventoryReport() {
+      const kpis = document.getElementById('inv-report-kpis')?.outerHTML || '';
+      const table = document.getElementById('inv-report-table')?.outerHTML || '';
+      const titles = { balances: 'تقرير الأرصدة', movements: 'تقرير الحركات', issues: 'الصرف حسب المنشأة', supplies: 'تقرير التوريدات', adjustments: 'المرتجعات والتسويات', need: 'تقرير الاحتياج', pending: 'الطلبات المعلقة' };
+      printHtml(`
+        <div class="print-title">فرع الهيئة العامة للرعاية الصحية بالسويس — ${titles[state.activeInventoryReport] || 'تقرير المخزن'}</div>
+        <div class="print-sub">تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')}</div>
+        ${kpis}${table}
+      `);
+    }
+
+    function printTicketReceipt() {
+      const ticket = state.tickets.find((t) => t.id === state.lastCreatedTicketId) || (state.session.mode === 'guest' ? null : state.tickets[0]);
+      if (!ticket) {
+        showBanner('لا توجد تذكرة متاحة للطباعة حاليًا.', 'warn');
+        return;
+      }
+      renderCreatedTicketReceipt(ticket);
+      printHtml(document.getElementById('printable-ticket-content').innerHTML);
+    }
+
+    function approveNewDeviceRequest(ticketId, allow) {
+      if (deny(canTechAct())) return;
+      const t = state.tickets.find((item) => item.id === ticketId);
+      if (!t) return;
+      const nowStr = nowText();
+      if (allow) {
+        t.techApproved = true;
+        t.rejected = false;
+        t.status = 'معتمد فنيًا - بانتظار صرف المخزن';
+        t.history.push({ at: nowStr, actor: state.session.userName, action: 'اعتماد طلب الجهاز الجديد وإرساله للمخزن' });
+        showBanner(`تم اعتماد طلب الجهاز #${t.id} وإرساله للمخزن للصرف.`, 'success');
+      } else {
+        t.techApproved = false;
+        t.rejected = true;
+        t.status = 'مرفوض من الدعم الفني';
+        t.history.push({ at: nowStr, actor: state.session.userName, action: 'رفض طلب الجهاز الجديد فنيًا' });
+        showBanner(`تم رفض طلب الجهاز #${t.id} وإدراجه في حصر الطلبات المرفوضة.`, 'warn');
+      }
+      renderTicketsList();
+    }
+
+    function reopenRejectedTicket(ticketId) {
+      if (state.session.role !== 'admin') {
+        showBanner('إلغاء الرفض وإعادة الطلب للمراجعة متاح لمدير النظام (admin) فقط.', 'error');
+        return;
+      }
+      const t = state.tickets.find((item) => item.id === ticketId);
+      if (!t) return;
+      const nowStr = nowText();
+      t.rejected = false;
+      t.status = 'معاد للمراجعة بقرار مدير النظام';
+      t.history.push({ at: nowStr, actor: state.session.userName, action: 'إلغاء الرفض وإعادة الطلب للمراجعة' });
+      renderTicketsList();
+      showBanner(`تم إلغاء رفض الطلب #${t.id} وإعادته للمراجعة.`, 'success');
+    }
+
+    function dispenseInventoryTicket(ticketId) {
+      if (deny(canManageStore())) return;
+      const t = state.tickets.find((item) => item.id === ticketId);
+      if (!t || !t.itemId || t.dispensed) return;
+      if (t.track === 'new_device_req' && !t.techApproved) {
+        showBanner('لا يمكن الصرف من المخزن قبل موافقة فريق الدعم الفني على طلب الجهاز الجديد.', 'error');
+        return;
+      }
+
+      const inv = state.inventoryItems.find((i) => i.id === t.itemId);
+      const qty = Number(t.qty || 1);
+      if (!inv || inv.stock < qty) {
+        t.pendingSupply = true;
+        t.status = 'معلق لنفاد الرصيد - بانتظار التوريد';
+        renderTicketsList();
+        renderInventory();
+        showBanner(`رصيد الصنف غير كافٍ؛ تم إبقاء الطلب #${t.id} معلقًا دون رصيد سالب.`, 'warn');
+        return;
+      }
+
+      const before = inv.stock;
+      inv.stock = before - qty;
+      inv.status = inv.stock === 0 ? 'نفد' : inv.stock <= inv.reorderLevel ? 'منخفض' : 'متاح';
+
+      const nowStr = nowText();
+      state.inventoryTransactions.unshift({
+        id: `TR-${Math.floor(1000 + Math.random() * 8999)}`,
+        date: nowStr,
+        type: 'صرف',
+        itemId: inv.id,
+        qty,
+        beforeStock: before,
+        afterStock: inv.stock,
+        refDoc: t.id,
+        facilityId: t.facilityId,
+        recipient: t.requesterName,
+        actor: state.session.userName,
+        notes: `صرف للتذكرة ${t.id}`
+      });
+
+      t.dispensed = true;
+      t.pendingSupply = false;
+      t.status = t.track === 'new_device_req' ? 'تم الصرف - بانتظار تأكيد الاستلام والتركيب بالمنشأة' : 'تم الصرف';
+      t.history.push({ at: nowStr, actor: state.session.userName, action: `صرف كمية (${qty}) من ${inv.name}` });
+
+      if (t.track === 'new_device_req') {
+        state.notifications.unshift({
+          id: `N-${Date.now()}`,
+          target: 'technician',
+          facilityId: t.facilityId,
+          text: `تم صرف الجهاز للطلب #${t.id} — يرجى تأكيد الاستلام والتركيب وتسجيل الأصل.`,
+          time: 'الآن',
+          read: false
+        });
+      }
+
+      renderTicketsList();
+      renderInventory();
+      renderReports();
+      renderNotifications();
+      showBanner(`تم صرف الطلب #${t.id} وخصم الكمية (${qty}) مرة واحدة بنجاح.`, 'success');
+    }
+
+    function confirmAssetInstallation(ticketId) {
+      if (deny(canTechAct())) return;
+      const t = state.tickets.find((item) => item.id === ticketId);
+      if (!t || !t.dispensed || t.receivedInstalled) return;
+      const inv = state.inventoryItems.find((i) => i.id === t.itemId);
+      const uniqueBarcode = `SZ-AST-${Math.floor(10000 + Math.random() * 89999)}`;
+      const nowStr = nowText();
+
+      state.assets.unshift({
+        id: `A-${Date.now()}`,
+        barcode: uniqueBarcode,
+        facilityId: t.facilityId,
+        departmentId: t.departmentId,
+        location: getDepartmentName(t.departmentId),
+        category: inv?.category === 'أجهزة جديدة' ? (inv.unit === 'طابعة' ? 'طابعة' : 'كمبيوتر') : 'كمبيوتر',
+        brand: 'معتمد',
+        model: inv ? inv.name : 'جهاز جديد',
+        serial: `SN-${Math.floor(100000 + Math.random() * 899999)}`,
+        status: 'يعمل',
+        notes: `تم إنشاؤه بعد تأكيد الاستلام والتركيب للطلب ${t.id}`
+      });
+
+      t.receivedInstalled = true;
+      t.assetBarcode = uniqueBarcode;
+      t.status = 'مكتمل - تم تسجيل الأصل والباركود';
+      t.history.push({ at: nowStr, actor: state.session.userName, action: `تأكيد الاستلام والتركيب وإصدار باركود ${uniqueBarcode}` });
+
+      renderTicketsList();
+      renderAssets();
+      renderDashboard();
+      showBanner(`تم تأكيد الاستلام والتركيب وتسجيل الأصل بالباركود الفريد: ${uniqueBarcode}`, 'success');
+    }
+
+    function closeTicketWithResolution(ticketId) {
+      if (deny(canTechAct())) return;
+      const t = state.tickets.find((item) => item.id === ticketId);
+      if (!t) return;
+      if (t.track === 'new_device_req' || t.track === 'consumables_req') {
+        showBanner('هذا السجل طلب وليس عطلًا فنيًا؛ لا يُستخدم له إجراء تأكيد استلام بلاغ عطل.', 'warn');
+        return;
+      }
+      const nowStr = nowText();
+      t.status = 'مغلق';
+      t.resolver = state.session.userName || 'فني الدعم الفني';
+      t.resolvedAt = nowStr;
+      t.solution = 'تم الفحص والمعالجة وإغلاق البلاغ بنجاح';
+      t.history.push({ at: nowStr, actor: t.resolver, action: `إغلاق البلاغ بواسطة ${t.resolver}` });
+      renderTicketsList();
+      renderDashboard();
+      showBanner(`تم إغلاق البلاغ #${t.id} وتسجيل المنفذ ووقت الإغلاق.`, 'success');
+    }
+
+    function renderTicketsList() {
+      const container = document.getElementById('tickets-list-container');
+      if (!container) return;
+
+      const list = state.tickets.filter((t) => {
+        if (state.session.mode === 'guest') return (state.session.createdIds || []).includes(t.id);
+        if (isWarehouseOnly()) return ['new_device_req', 'consumables_req'].includes(t.track);
+        return inScope(t.facilityId);
+      });
+
+      if (!list.length) {
+        container.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">لا توجد تذاكر أو طلبات مطابقة لنطاق الصلاحية الحالي.</div>';
+        return;
+      }
+
+      container.innerHTML = list
+        .map((t) => {
+          const isRequest = ['new_device_req', 'consumables_req'].includes(t.track);
+          const actionsHtml = [];
+
+          if (t.track === 'new_device_req' && !t.techApproved && !t.rejected && canTechAct()) {
+            actionsHtml.push(`<button type="button" onclick="approveNewDeviceRequest('${t.id}', true)" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer">السماح بالصرف</button>`);
+            actionsHtml.push(`<button type="button" onclick="approveNewDeviceRequest('${t.id}', false)" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 cursor-pointer">رفض الطلب</button>`);
+          }
+
+          if (t.track === 'new_device_req' && t.rejected && state.session.role === 'admin') {
+            actionsHtml.push(`<button type="button" onclick="reopenRejectedTicket('${t.id}')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 cursor-pointer">إلغاء الرفض وإعادة للمراجعة</button>`);
+          }
+
+          if (isRequest && !t.rejected && !t.dispensed && canManageStore()) {
+            if (t.track !== 'new_device_req' || t.techApproved) {
+              actionsHtml.push(`<button type="button" onclick="dispenseInventoryTicket('${t.id}')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 cursor-pointer">صرف من المخزن</button>`);
+            }
+          }
+
+          if (t.track === 'new_device_req' && t.dispensed && !t.receivedInstalled && canTechAct()) {
+            actionsHtml.push(`<button type="button" onclick="confirmAssetInstallation('${t.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer">تأكيد الاستلام والتركيب وإصدار باركود</button>`);
+          }
+
+          if (!isRequest && t.status !== 'مغلق' && canTechAct()) {
+            actionsHtml.push(`<button type="button" onclick="closeTicketWithResolution('${t.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 cursor-pointer">إغلاق البلاغ</button>`);
+          }
+
+          return `
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-teal-900">#${t.id}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">${t.track}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800">${t.status}</span>
+                </div>
+                <span class="text-xs text-slate-500">${t.createdAt}</span>
+              </div>
+              <p class="mt-2.5 text-sm font-medium text-slate-800">${t.summary}</p>
+              <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-600">
+                <div>مقدم الطلب: <strong class="text-slate-800">${t.requesterName}</strong> (${t.requesterPhone})</div>
+                <div>المنشأة: <strong class="text-slate-800">${getFacilityName(t.facilityId)}</strong></div>
+                <div>القسم: <strong class="text-slate-800">${getDepartmentName(t.departmentId)}</strong></div>
+              </div>
+              ${t.assetBarcode ? `<div class="mt-1.5 text-xs text-teal-800">باركود الأصل: <strong>${t.assetBarcode}</strong></div>` : ''}
+              ${t.resolver ? `<div class="mt-1.5 text-xs text-emerald-700">تم الحل بواسطة: <strong>${t.resolver}</strong> (${t.resolvedAt})</div>` : ''}
+              <div class="mt-3 flex flex-wrap gap-2">${actionsHtml.join('')}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function addNewAsset(e) {
+      e.preventDefault();
+      if (deny(canTechAct())) return;
+      const facilityId = document.getElementById('asset-facility')?.value || 'F-01';
+      const departmentId = document.getElementById('asset-department')?.value || 'D-01';
+      const location = (document.getElementById('asset-location')?.value || '').trim();
+      const category = document.getElementById('asset-category')?.value || 'كمبيوتر';
+      const brand = (document.getElementById('asset-brand')?.value || '').trim();
+      const model = (document.getElementById('asset-model')?.value || '').trim();
+      const serial = (document.getElementById('asset-serial')?.value || '').trim();
+      const status = document.getElementById('asset-status')?.value || 'يعمل';
+      const notes = (document.getElementById('asset-notes')?.value || '').trim();
+
+      if (!location || !brand || !model || !serial) {
+        showBanner('يرجى إدخال المكان والماركة والموديل والرقم التسلسلي S/N لتسجيل الأصل.', 'warn');
+        return;
+      }
+
+      const prefixMap = { 'كمبيوتر': 'PC', 'طابعة': 'PR', 'ماكينة تصوير': 'CP' };
+      const prefix = prefixMap[category] || 'AST';
+      const barcode = `SZ-${prefix}-${Math.floor(10000 + Math.random() * 89999)}`;
+
+      state.assets.unshift({
+        id: `A-${Date.now()}`,
+        barcode,
+        facilityId,
+        departmentId,
+        location,
+        category,
+        brand,
+        model,
+        serial,
+        status,
+        notes
+      });
+
+      renderAssets();
+      populateDepartmentAssets();
+      renderDashboard();
+      showBanner(`تم تسجيل الأصل وإصدار باركود فريد: ${barcode}`, 'success');
+    }
+
+    function printAssetBarcode(barcode) {
+      const asset = state.assets.find((a) => a.barcode === barcode);
+      if (!asset) return;
+      const content = document.getElementById('printable-ticket-content');
+      const box = document.getElementById('created-ticket-receipt-box');
+      if (content && box) {
+        content.innerHTML = `
+          <div class="border-2 border-dashed border-slate-800 rounded-2xl p-5 bg-white text-center text-slate-900">
+            <p class="text-xs font-semibold text-teal-800">فرع الهيئة العامة للرعاية الصحية بالسويس — ملصق أصل</p>
+            <p class="mt-2 text-xl font-extrabold tracking-wider">${asset.barcode}</p>
+            <p class="mt-1 text-sm font-bold">${asset.category} — ${asset.brand} ${asset.model}</p>
+            <p class="text-xs text-slate-600">S/N: ${asset.serial} | ${getFacilityName(asset.facilityId)} - ${asset.location}</p>
+          </div>
+        `;
+        box.classList.remove('hidden');
+        printHtml(content.innerHTML);
+      }
+    }
+
+    function renderAssets() {
+      const tbody = document.getElementById('assets-table-body');
+      if (!tbody) return;
+      const canPrint = ['admin', 'it_manager', 'technician'].includes(state.session.role);
+
+      tbody.innerHTML = state.assets
+        .filter((a) => inScope(a.facilityId))
+        .map(
+          (a) => `
+          <tr class="border-b border-slate-100 hover:bg-slate-50/70">
+            <td class="p-3 font-bold text-teal-900">${a.barcode}</td>
+            <td class="p-3">${getFacilityName(a.facilityId)}</td>
+            <td class="p-3">${getDepartmentName(a.departmentId)}</td>
+            <td class="p-3">${a.location}</td>
+            <td class="p-3">${a.category}</td>
+            <td class="p-3">${a.brand} ${a.model}</td>
+            <td class="p-3 font-mono text-xs">${a.serial}</td>
+            <td class="p-3">${a.status}</td>
+            <td class="p-3">
+              ${
+                canPrint
+                  ? `<button type="button" onclick="printAssetBarcode('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold hover:bg-teal-100 cursor-pointer">طباعة باركود</button>`
+                  : `<span class="text-xs text-slate-400">غير مصرح</span>`
+              }
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    function addOrToggleApp(e) {
+      e.preventDefault();
+      if (deny(canTechAct())) return;
+      const nameInput = document.getElementById('new-app-name');
+      const name = (nameInput?.value || '').trim();
+      if (!name) {
+        showBanner('يرجى إدخال اسم التطبيق المركزي.', 'warn');
+        return;
+      }
+      state.apps.push({
+        id: `app-${Date.now()}`,
+        name,
+        scope: 'مركزي',
+        active: true
+      });
+      if (nameInput) nameInput.value = '';
+      renderAppsAndOutages();
+      showBanner(`تمت إضافة التطبيق (${name}) بمعرف ثابت دون التأثير على الحوادث السابقة.`, 'success');
+    }
+
+    function renameApp(appId) {
+      if (deny(canTechAct())) return;
+      const app = state.apps.find((a) => a.id === appId);
+      const input = document.getElementById(`rename-input-${appId}`);
+      const nextName = (input?.value || '').trim();
+      if (!app || !nextName) {
+        showBanner('أدخل الاسم الجديد للتطبيق أولًا.', 'warn');
+        return;
+      }
+      app.name = nextName;
+      renderAppsAndOutages();
+      showBanner(`تم تحديث اسم التطبيق (UUID ثابت) مع الحفاظ على كامل سجل الحوادث المرتبطة به.`, 'success');
+    }
+
+    function toggleAppActive(appId) {
+      if (deny(canTechAct())) return;
+      const app = state.apps.find((a) => a.id === appId);
+      if (!app) return;
+      app.active = !app.active;
+      renderAppsAndOutages();
+      showBanner(`تم ${app.active ? 'تفعيل' : 'إيقاف'} التطبيق (${app.name}) دون حذف تاريخه.`, 'info');
+    }
+
+    function recordOutageIncident(e) {
+      e.preventDefault();
+      if (deny(canTechAct())) return;
+      const checkboxes = Array.from(document.querySelectorAll('[name="outage-app-checkbox"]:checked'));
+      const appIds = checkboxes.map((cb) => cb.value);
+      if (!appIds.length) {
+        showBanner('يرجى اختيار تطبيق واحد أو أكثر لتسجيل حادث التوقف مرة واحدة.', 'error');
+        return;
+      }
+
+      const reason = document.getElementById('outage-reason')?.value || 'التطبيق';
+      const severity = document.getElementById('outage-severity')?.value || 'توقف كلي';
+      const source = document.getElementById('outage-source')?.value || 'مركزي';
+      const occurredAt = document.getElementById('outage-occurred-at')?.value || '2026-11-28 10:00';
+      const restoredAt = (document.getElementById('outage-restored-at')?.value || '').trim();
+      const durationMinutes = Math.max(1, Number(document.getElementById('outage-duration-min')?.value || 25));
+
+      state.outages.unshift({
+        id: `OUT-${Math.floor(100 + Math.random() * 899)}`,
+        appIds,
+        reason,
+        severity,
+        source,
+        occurredAt,
+        detectedAt: occurredAt,
+        startedAt: occurredAt,
+        restoredAt,
+        durationMinutes,
+        status: restoredAt ? 'مستعادة' : 'جاري التوقف'
+      });
+
+      renderAppsAndOutages();
+      renderDashboard();
+      showBanner(`تم تسجيل حادث توقف واحد مرتبط بـ (${appIds.length}) تطبيق/تطبيقات.`, 'success');
+    }
+
+    function renderAppsAndOutages() {
+      const appsList = document.getElementById('apps-management-list');
+      const outageAppsPicker = document.getElementById('outage-apps-checkboxes');
+      const outagesTable = document.getElementById('outages-table-body');
+
+      if (appsList) {
+        appsList.innerHTML = state.apps
+          .map(
+            (a) => `
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+              <div>
+                <span class="font-bold text-sm text-slate-800">${a.name}</span>
+                <span class="mx-2 text-xs text-slate-400">(${a.id})</span>
+                <span class="px-2 py-0.5 rounded-full text-xs ${a.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${a.active ? 'نشط' : 'موقوف'}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="rename-input-${a.id}" type="text" placeholder="تعديل الاسم..." class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white" />
+                <button type="button" onclick="renameApp('${a.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs hover:bg-slate-900 cursor-pointer">حفظ الاسم</button>
+                <button type="button" onclick="toggleAppActive('${a.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-medium hover:bg-slate-100 cursor-pointer">${a.active ? 'إيقاف' : 'تفعيل'}</button>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      if (outageAppsPicker) {
+        outageAppsPicker.innerHTML = state.apps
+          .map(
+            (a) => `
+            <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium cursor-pointer">
+              <input type="checkbox" name="outage-app-checkbox" value="${a.id}" class="rounded text-teal-700" />
+              <span>${a.name}</span>
+            </label>
+          `
+          )
+          .join('');
+      }
+
+      if (outagesTable) {
+        outagesTable.innerHTML = state.outages
+          .map((o) => {
+            const names = o.appIds
+              .map((id) => state.apps.find((a) => a.id === id)?.name || id)
+              .join('، ');
+            const durationText = o.restoredAt ? `${o.durationMinutes} دقيقة` : `جاري (${o.durationMinutes} دقيقة حتى الآن)`;
+            return `
+              <tr class="border-b border-slate-100">
+                <td class="p-3 font-bold text-teal-900">${o.id}</td>
+                <td class="p-3 text-xs font-medium">${names}</td>
+                <td class="p-3 text-xs">${o.reason}</td>
+                <td class="p-3 text-xs">${o.severity} / ${o.source}</td>
+                <td class="p-3 text-xs">${o.occurredAt} → ${o.restoredAt || 'مستمر'}</td>
+                <td class="p-3 text-xs font-semibold">${durationText}</td>
+                <td class="p-3 text-xs">${o.status}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    function handleInventorySupply(e) {
+      e.preventDefault();
+      if (deny(canManageStore())) return;
+      const itemId = document.getElementById('inv-supply-item')?.value || '';
+      const qty = Math.max(1, Number(document.getElementById('inv-supply-qty')?.value || 1));
+      const supplier = (document.getElementById('inv-supply-supplier')?.value || '').trim() || 'مورد معتمد';
+      const refDoc = (document.getElementById('inv-supply-doc')?.value || '').trim() || `DOC-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      const item = state.inventoryItems.find((i) => i.id === itemId);
+      if (!item) return;
+
+      const before = item.stock;
+      item.stock = before + qty;
+      item.status = item.stock === 0 ? 'نفد' : item.stock <= item.reorderLevel ? 'منخفض' : 'متاح';
+
+      const nowStr = nowText();
+      state.inventoryTransactions.unshift({
+        id: `TR-${Math.floor(1000 + Math.random() * 8999)}`,
+        date: nowStr,
+        type: 'توريد',
+        itemId: item.id,
+        qty,
+        beforeStock: before,
+        afterStock: item.stock,
+        refDoc,
+        facilityId: 'F-01',
+        recipient: 'المخزن الرئيسي',
+        actor: state.session.userName,
+        notes: `المصدر/المورد: ${supplier}`
+      });
+
+      state.tickets.forEach((t) => {
+        if (t.itemId === item.id && t.pendingSupply && item.stock >= Number(t.qty || 1)) {
+          t.pendingSupply = false;
+          t.status = 'جاهز للصرف (تم توريد الصنف)';
+          t.history.push({ at: nowStr, actor: state.session.userName, action: 'أصبح الطلب جاهزًا للصرف بعد توريد الصنف' });
+        }
+      });
+
+      renderInventory();
+      renderTicketsList();
+      renderReports();
+      showBanner(`تم تسجيل توريد (${qty}) من ${item.name} وتحديث الطلبات المعلقة المرتبطة.`, 'success');
+    }
+
+    function handleInventoryAdjustment(e) {
+      e.preventDefault();
+      if (deny(canManageStore())) return;
+      const itemId = document.getElementById('inv-adj-item')?.value || '';
+      const newStock = Math.max(0, Number(document.getElementById('inv-adj-new-stock')?.value || 0));
+      const reason = (document.getElementById('inv-adj-reason')?.value || '').trim() || 'تسوية جردية';
+
+      const item = state.inventoryItems.find((i) => i.id === itemId);
+      if (!item) return;
+
+      const before = item.stock;
+      item.stock = newStock;
+      item.status = item.stock === 0 ? 'نفد' : item.stock <= item.reorderLevel ? 'منخفض' : 'متاح';
+
+      const nowStr = nowText();
+      state.inventoryTransactions.unshift({
+        id: `TR-${Math.floor(1000 + Math.random() * 8999)}`,
+        date: nowStr,
+        type: 'مرتجع/تسوية',
+        itemId: item.id,
+        qty: Math.abs(newStock - before),
+        beforeStock: before,
+        afterStock: newStock,
+        refDoc: `ADJ-${Math.floor(100 + Math.random() * 899)}`,
+        facilityId: 'F-01',
+        recipient: 'المخزن الرئيسي',
+        actor: state.session.userName,
+        notes: `السبب: ${reason}`
+      });
+
+      renderInventory();
+      renderReports();
+      showBanner(`تم تسجيل التسوية/الجرد للصنف (${item.name}) من ${before} إلى ${newStock}.`, 'info');
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById('inventory-items-tbody');
+      const pendingBox = document.getElementById('pending-supply-tickets-box');
+
+      if (tbody) {
+        tbody.innerHTML = state.inventoryItems
+          .map(
+            (i) => `
+            <tr class="border-b border-slate-100">
+              <td class="p-3 font-bold text-teal-900">${i.code}</td>
+              <td class="p-3 font-medium">${i.name}</td>
+              <td class="p-3 text-xs">${i.category}</td>
+              <td class="p-3 text-xs">${i.compatibleModels.join('، ') || 'عام'}</td>
+              <td class="p-3 font-bold">${i.stock} ${i.unit}</td>
+              <td class="p-3 text-xs">${i.reorderLevel}</td>
+              <td class="p-3 text-xs">${i.location}</td>
+              <td class="p-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-slate-100 font-semibold">${i.status}</span></td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      if (pendingBox) {
+        const pendingTickets = state.tickets.filter((t) => t.pendingSupply);
+        if (!pendingTickets.length) {
+          pendingBox.innerHTML = '<p class="text-xs text-slate-500">لا توجد طلبات معلقة بسبب نفاد الرصيد حاليًا.</p>';
+        } else {
+          pendingBox.innerHTML = pendingTickets
+            .map(
+              (t) => `
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs">
+                <div>
+                  <strong>#${t.id}</strong> — ${getItemName(t.itemId)} (الكمية المطلوبة: ${t.qty}) — ${getFacilityName(t.facilityId)}
+                </div>
+                <span class="font-semibold text-amber-900">${t.status}</span>
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+    }
+
+    function switchReportSubtab(subtab) {
+      state.activeReportSubtab = subtab;
+      document.getElementById('report-panel-tickets')?.classList.toggle('hidden', subtab !== 'tickets');
+      document.getElementById('report-panel-inventory')?.classList.toggle('hidden', subtab !== 'inventory');
+
+      document.querySelectorAll('[data-report-subtab]').forEach((btn) => {
+        const active = btn.getAttribute('data-report-subtab') === subtab;
+        btn.classList.toggle('bg-teal-700', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('text-slate-700', !active);
+      });
+      renderReports();
+    }
+
+    function switchInventoryReportType(type) {
+      state.activeInventoryReport = type;
+      document.querySelectorAll('[data-inv-report-btn]').forEach((btn) => {
+        const active = btn.getAttribute('data-inv-report-btn') === type;
+        btn.classList.toggle('bg-teal-800', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-slate-700', !active);
+      });
+      renderReports();
+    }
+
+    function renderReports() {
+      const tktSummary = document.getElementById('tickets-report-summary');
+      if (tktSummary) {
+        const totalT = state.tickets.length;
+        const closedT = state.tickets.filter((t) => t.status === 'مغلق').length;
+        const totalOutageMin = state.outages.reduce((acc, o) => acc + Number(o.durationMinutes || 0), 0);
+        tktSummary.innerHTML = `
+          <div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="text-xs text-slate-500">إجمالي البلاغات والطلبات</div><div class="mt-1 text-xl font-extrabold text-teal-900">${totalT}</div></div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="text-xs text-slate-500">البلاغات المغلقة</div><div class="mt-1 text-xl font-extrabold text-emerald-700">${closedT}</div></div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="text-xs text-slate-500">حوادث توقف التطبيقات</div><div class="mt-1 text-xl font-extrabold text-amber-700">${state.outages.length}</div></div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="text-xs text-slate-500">إجمالي دقائق التوقف المسجلة</div><div class="mt-1 text-xl font-extrabold text-rose-700">${totalOutageMin} دقيقة</div></div>
+        `;
+      }
+
+      const facFilter = document.getElementById('inv-rep-filter-facility')?.value || 'ALL';
+      const typeFilter = document.getElementById('inv-rep-filter-type')?.value || 'ALL';
+      const docFilter = (document.getElementById('inv-rep-filter-doc')?.value || '').trim().toLowerCase();
+
+      const kpiContainer = document.getElementById('inv-report-kpis');
+      if (kpiContainer) {
+        const totalItems = state.inventoryItems.length;
+        const totalUnits = state.inventoryItems.reduce((s, i) => s + Number(i.stock || 0), 0);
+        const lowCount = state.inventoryItems.filter((i) => i.stock > 0 && i.stock <= i.reorderLevel).length;
+        const zeroCount = state.inventoryItems.filter((i) => i.stock === 0).length;
+        const pendingCount = state.tickets.filter((t) => t.pendingSupply).length;
+        const supplySum = state.inventoryTransactions.filter((tr) => tr.type === 'توريد').reduce((s, tr) => s + Number(tr.qty || 0), 0);
+        const issueSum = state.inventoryTransactions.filter((tr) => tr.type === 'صرف').reduce((s, tr) => s + Number(tr.qty || 0), 0);
+
+        kpiContainer.innerHTML = `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="text-xs text-slate-500">إجمالي الأصناف / الوحدات</div><div class="mt-1 text-base font-extrabold text-teal-900">${totalItems} صنف / ${totalUnits} وحدة</div></div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="text-xs text-slate-500">تحت حد الطلب / صفرية</div><div class="mt-1 text-base font-extrabold text-amber-800">${lowCount} منخفض / ${zeroCount} صفري</div></div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="text-xs text-slate-500">طلبات معلقة</div><div class="mt-1 text-base font-extrabold text-rose-700">${pendingCount}</div></div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="text-xs text-slate-500">الوارد / المنصرف</div><div class="mt-1 text-base font-extrabold text-emerald-700">${supplySum} / ${issueSum}</div></div>
+        `;
+      }
+
+      const tableHead = document.getElementById('inv-report-thead');
+      const tableBody = document.getElementById('inv-report-tbody');
+      if (!tableHead || !tableBody) return;
+
+      const repType = state.activeInventoryReport;
+      if (repType === 'balances') {
+        tableHead.innerHTML = '<tr><th class="p-2.5 text-right">الكود</th><th class="p-2.5 text-right">الصنف</th><th class="p-2.5 text-right">الفئة</th><th class="p-2.5 text-right">الرصيد</th><th class="p-2.5 text-right">حد الطلب</th><th class="p-2.5 text-right">الحالة</th><th class="p-2.5 text-right">الموقع</th><th class="p-2.5 text-right">التوافق</th></tr>';
+        tableBody.innerHTML = state.inventoryItems
+          .map(
+            (i) => `<tr class="border-b border-slate-100"><td class="p-2.5 font-bold">${i.code}</td><td class="p-2.5">${i.name}</td><td class="p-2.5">${i.category}</td><td class="p-2.5 font-bold">${i.stock} ${i.unit}</td><td class="p-2.5">${i.reorderLevel}</td><td class="p-2.5">${i.status}</td><td class="p-2.5">${i.location}</td><td class="p-2.5">${i.compatibleModels.join('، ') || '-'}</td></tr>`
+          )
+          .join('');
+      } else if (repType === 'need') {
+        const needItems = state.inventoryItems.filter((i) => i.stock <= i.reorderLevel);
+        tableHead.innerHTML = '<tr><th class="p-2.5 text-right">الكود</th><th class="p-2.5 text-right">الصنف</th><th class="p-2.5 text-right">الرصيد الحالي</th><th class="p-2.5 text-right">حد الطلب</th><th class="p-2.5 text-right">الكمية المقترحة للتوريد</th></tr>';
+        tableBody.innerHTML = needItems
+          .map((i) => {
+            const suggested = Math.max(i.reorderLevel * 2 - i.stock, 1);
+            return `<tr class="border-b border-slate-100"><td class="p-2.5 font-bold">${i.code}</td><td class="p-2.5">${i.name}</td><td class="p-2.5 text-rose-700 font-bold">${i.stock}</td><td class="p-2.5">${i.reorderLevel}</td><td class="p-2.5 text-teal-800 font-bold">${suggested} ${i.unit}</td></tr>`;
+          })
+          .join('');
+      } else if (repType === 'pending') {
+        const pending = state.tickets.filter((t) => t.pendingSupply);
+        tableHead.innerHTML = '<tr><th class="p-2.5 text-right">رقم الطلب</th><th class="p-2.5 text-right">التاريخ</th><th class="p-2.5 text-right">المنشأة</th><th class="p-2.5 text-right">الصنف</th><th class="p-2.5 text-right">الكمية</th><th class="p-2.5 text-right">الحالة</th></tr>';
+        tableBody.innerHTML = pending.length
+          ? pending
+              .map(
+                (t) => `<tr class="border-b border-slate-100"><td class="p-2.5 font-bold">${t.id}</td><td class="p-2.5">${t.createdAt}</td><td class="p-2.5">${getFacilityName(t.facilityId)}</td><td class="p-2.5">${getItemName(t.itemId)}</td><td class="p-2.5">${t.qty}</td><td class="p-2.5">${t.status}</td></tr>`
+              )
+              .join('')
+          : '<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد طلبات معلقة حاليًا.</td></tr>';
+      } else {
+        const filteredTx = state.inventoryTransactions.filter((tr) => {
+          if (facFilter !== 'ALL' && tr.facilityId !== facFilter) return false;
+          if (repType === 'issues' && tr.type !== 'صرف') return false;
+          if (repType === 'supplies' && tr.type !== 'توريد') return false;
+          if (repType === 'adjustments' && !tr.type.includes('مرتجع') && !tr.type.includes('تسوية')) return false;
+          if (repType === 'movements' && typeFilter !== 'ALL' && tr.type !== typeFilter) return false;
+          if (docFilter && !String(tr.refDoc).toLowerCase().includes(docFilter)) return false;
+          return true;
+        });
+
+        tableHead.innerHTML = '<tr><th class="p-2.5 text-right">التاريخ/الوقت</th><th class="p-2.5 text-right">النوع</th><th class="p-2.5 text-right">الصنف</th><th class="p-2.5 text-right">الكمية</th><th class="p-2.5 text-right">قبل → بعد</th><th class="p-2.5 text-right">المستند</th><th class="p-2.5 text-right">المنشأة / المستلم</th><th class="p-2.5 text-right">المنفذ / الملاحظات</th></tr>';
+        tableBody.innerHTML = filteredTx.length
+          ? filteredTx
+              .map(
+                (tr) => `<tr class="border-b border-slate-100"><td class="p-2.5 text-xs">${tr.date}</td><td class="p-2.5 font-semibold">${tr.type}</td><td class="p-2.5">${getItemName(tr.itemId)}</td><td class="p-2.5 font-bold">${tr.qty}</td><td class="p-2.5 text-xs">${tr.beforeStock} → ${tr.afterStock}</td><td class="p-2.5 text-xs">${tr.refDoc}</td><td class="p-2.5 text-xs">${getFacilityName(tr.facilityId)} (${tr.recipient})</td><td class="p-2.5 text-xs">${tr.actor} — ${tr.notes}</td></tr>`
+              )
+              .join('')
+          : '<tr><td colspan="8" class="p-4 text-center text-slate-500">لا توجد حركات مطابقة للفلاتر المحددة.</td></tr>';
+      }
+    }
+
+    function exportInventoryReportCSV() {
+      const table = document.getElementById('inv-report-table');
+      if (!table) return;
+      const rows = Array.from(table.querySelectorAll('tr'));
+      const csvLines = rows.map((row) =>
+        Array.from(row.querySelectorAll('th, td'))
+          .map((cell) => `"${String(cell.textContent || '').trim().replace(/"/g, '""')}"`)
+          .join(',')
+      );
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `suez-inventory-report-${state.activeInventoryReport}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showBanner('تم تصدير تقرير المخزن بصيغة CSV المتوافقة مع Excel.', 'success');
+    }
+
+    async function addOrUpdateUser(e) {
+      e.preventDefault();
+      if (deny(canManageUsers())) return;
+      const name = escapeText(document.getElementById('usr-name')?.value);
+      const username = (document.getElementById('usr-username')?.value || '').trim().toLowerCase();
+      const role = document.getElementById('usr-role')?.value || 'technician';
+      const typed = document.getElementById('usr-password')?.value || '';
+      const facilityIds = Array.from(document.querySelectorAll('[name="usr-facility-cb"]:checked')).map((el) => el.value);
+
+      if (!name) { showBanner('يرجى إدخال اسم المستخدم.', 'warn'); return; }
+      if (!/^[a-z0-9._-]{3,30}$/.test(username)) { showBanner('اسم الدخول: حروف إنجليزية صغيرة وأرقام و . _ - فقط (من 3 إلى 30 حرفًا).', 'warn'); return; }
+      const existing = state.users.find((u) => (u.username || '').toLowerCase() === username);
+      if ((PRIVILEGED_ROLES.includes(role) || (existing && PRIVILEGED_ROLES.includes(existing.role))) && state.session.role !== 'admin') { deny(false); return; }
+      if (['technician', 'facility_manager'].includes(role) && !facilityIds.length) { showBanner('اربط هذا الدور بمنشأة واحدة على الأقل.', 'warn'); return; }
+      if (typed && !validPassword(typed, username)) { showBanner('كلمة المرور المؤقتة ضعيفة: 8 أحرف على الأقل وتحتوي على حروف وأرقام.', 'warn'); return; }
+      if (existing && existing.role === 'admin' && role !== 'admin' && !state.users.some((u) => u.id !== existing.id && u.role === 'admin' && u.active)) {
+        showBanner('لا يمكن تغيير دور آخر مدير نظام نشط.', 'error'); return;
+      }
+
+      let temp = '';
+      if (existing) {
+        existing.name = name; existing.role = role; existing.facilityIds = facilityIds;
+        if (typed) { temp = typed; existing.salt = randomHex(); existing.passHash = await hashPass(typed, existing.salt); existing.mustChange = true; }
+      } else {
+        temp = typed || genTempPassword();
+        const salt = randomHex();
+        state.users.unshift({ id: `U-${Date.now()}`, name, username, role, facilityIds, active: true, salt, passHash: await hashPass(temp, salt), mustChange: true });
+      }
+      ['usr-name', 'usr-username', 'usr-password'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      document.querySelectorAll('[name="usr-facility-cb"]').forEach((el) => (el.checked = false));
+      renderFacilitiesTeams();
+      showBanner(temp
+        ? `تم حفظ ${name} (${username}) — كلمة المرور المؤقتة: ${temp} — سلّمها له مباشرة وسيغيّرها عند أول دخول.`
+        : `تم تحديث بيانات ${name} (${username}).`, 'success');
+    }
+
+    function toggleUserActive(userId) {
+      if (deny(canManageUsers())) return;
+      const u = state.users.find((item) => item.id === userId);
+      if (!u) return;
+      if (PRIVILEGED_ROLES.includes(u.role) && state.session.role !== 'admin') { deny(false); return; }
+      if (u.id === state.session.userId) { showBanner('لا يمكنك إيقاف حسابك الحالي.', 'warn'); return; }
+      if (u.role === 'admin' && u.active && !state.users.some((x) => x.id !== u.id && x.role === 'admin' && x.active)) {
+        showBanner('لا يمكن إيقاف آخر مدير نظام نشط.', 'error'); return;
+      }
+      u.active = !u.active;
+      renderFacilitiesTeams();
+    }
+
+    function renderFacilitiesTeams() {
+      const usersTbody = document.getElementById('users-permissions-tbody');
+      const facCheckboxes = document.getElementById('usr-facilities-checkboxes');
+      const facListEl = document.getElementById('facilities-summary-list');
+
+      if (facCheckboxes) {
+        facCheckboxes.innerHTML = state.facilities
+          .map(
+            (f) => `
+            <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs cursor-pointer">
+              <input type="checkbox" name="usr-facility-cb" value="${f.id}" />
+              <span>${f.name}</span>
+            </label>
+          `
+          )
+          .join('');
+      }
+
+      if (usersTbody) {
+        usersTbody.innerHTML = state.users
+          .map((u) => {
+            const facNames = u.facilityIds.map((id) => getFacilityName(id)).join('، ');
+            return `
+              <tr class="border-b border-slate-100">
+                <td class="p-3 font-semibold text-slate-800">${u.name}<div class="text-[11px] font-normal text-slate-500 font-mono" dir="ltr">${u.username || '—'}${u.lastLogin ? ' • آخر دخول ' + u.lastLogin : ''}</div></td>
+                <td class="p-3 text-xs font-medium text-teal-800">${ROLE_LABELS[u.role] || u.role}</td>
+                <td class="p-3 text-xs">${facNames}</td>
+                <td class="p-3 text-xs">${u.active ? '<span class="text-emerald-700 font-semibold">نشط</span>' : '<span class="text-rose-700 font-semibold">موقوف</span>'}</td>
+                <td class="p-3"><button type="button" onclick="toggleUserActive('${u.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs hover:bg-slate-100 cursor-pointer">${u.active ? 'إيقاف' : 'تفعيل'}</button> <button type="button" onclick="resetUserPassword('${u.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs hover:bg-slate-100 cursor-pointer">إعادة تعيين كلمة المرور</button></td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      if (facListEl) {
+        facListEl.innerHTML = state.facilities
+          .map((f) => {
+            const assignedTechs = state.users
+              .filter((u) => u.role === 'technician' && u.facilityIds.includes(f.id))
+              .map((u) => u.name);
+            return `
+              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
+                <div class="font-bold text-slate-800">${f.name} (${f.type})</div>
+                <div class="mt-1 text-slate-600">فريق الدعم المرتبط: ${assignedTechs.length ? assignedTechs.join('، ') : 'لم يتم الربط بعد'}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    function renderNotifications() {
+      const listEl = document.getElementById('notifications-list');
+      if (!listEl) return;
+
+      const visibleNotifs = state.notifications.filter((n) => {
+        if (isWarehouseOnly()) return n.target === 'warehouse';
+        if (['technician', 'facility_manager'].includes(state.session.role)) return n.target === 'technician' && inScope(n.facilityId);
+        return true;
+      });
+
+      if (!visibleNotifs.length) {
+        listEl.innerHTML = '<div class="text-xs text-slate-500 p-2">لا توجد إشعارات جديدة ضمن نطاق صلاحيتك.</div>';
+        return;
+      }
+
+      listEl.innerHTML = visibleNotifs
+        .map(
+          (n) => `
+          <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+            <span class="text-slate-800">${n.text}</span>
+            <span class="text-slate-400 shrink-0">${n.time}</span>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function renderDashboard() {
+      const facFilter = document.getElementById('dash-filter-facility')?.value || 'ALL';
+      const statusFilter = document.getElementById('dash-filter-status')?.value || 'ALL';
+
+      const scopedAssets = state.assets.filter((a) => inScope(a.facilityId) && (facFilter === 'ALL' || a.facilityId === facFilter));
+      const scopedTickets = state.tickets.filter((t) => {
+        if (!inScope(t.facilityId)) return false;
+        if (facFilter !== 'ALL' && t.facilityId !== facFilter) return false;
+        if (statusFilter === 'OPEN' && t.status === 'مغلق') return false;
+        if (statusFilter === 'CLOSED' && t.status !== 'مغلق') return false;
+        return true;
+      });
+
+      const openCount = scopedTickets.filter((t) => t.status !== 'مغلق').length;
+      const closedCount = scopedTickets.filter((t) => t.status === 'مغلق').length;
+      const rate = scopedTickets.length ? Math.round((closedCount / scopedTickets.length) * 100) : 0;
+
+      const kpiBox = document.getElementById('dashboard-kpis');
+      if (kpiBox) {
+        kpiBox.innerHTML = `
+          <div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="text-xs text-slate-500">الأصول المسجلة</div><div class="mt-1 text-2xl font-extrabold text-teal-900">${scopedAssets.length}</div></div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="text-xs text-slate-500">البلاغات والطلبات المفتوحة</div><div class="mt-1 text-2xl font-extrabold text-amber-700">${openCount}</div></div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="text-xs text-slate-500">المغلقة ونسبة الإنجاز</div><div class="mt-1 text-2xl font-extrabold text-emerald-700">${closedCount} (${rate}%)</div></div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="text-xs text-slate-500">حوادث توقف التطبيقات</div><div class="mt-1 text-2xl font-extrabold text-rose-700">${state.outages.length}</div></div>
+        `;
+      }
+    }
+
+    function populateSelectOptions() {
+      const tktFac = document.getElementById('tkt-facility');
+      const assetFac = document.getElementById('asset-facility');
+      const assetDept = document.getElementById('asset-department');
+      const dashFac = document.getElementById('dash-filter-facility');
+      const repFac = document.getElementById('inv-rep-filter-facility');
+      const supItem = document.getElementById('inv-supply-item');
+      const adjItem = document.getElementById('inv-adj-item');
+      const devItem = document.getElementById('tkt-dev-item');
+
+      [tktFac, assetFac].forEach((sel) => {
+        if (!sel) return;
+        sel.innerHTML = '';
+        state.facilities.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = f.name;
+          sel.appendChild(opt);
+        });
+      });
+
+      [dashFac, repFac].forEach((sel) => {
+        if (!sel) return;
+        sel.innerHTML = '<option value="ALL">كل المنشآت</option>';
+        state.facilities.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = f.name;
+          sel.appendChild(opt);
+        });
+      });
+
+      if (assetDept) {
+        assetDept.innerHTML = '';
+        state.departments.forEach((d) => {
+          const opt = document.createElement('option');
+          opt.value = d.id;
+          opt.textContent = `${d.name} (${getFacilityName(d.facilityId)})`;
+          assetDept.appendChild(opt);
+        });
+      }
+
+      [supItem, adjItem].forEach((sel) => {
+        if (!sel) return;
+        sel.innerHTML = '';
+        state.inventoryItems.forEach((i) => {
+          const opt = document.createElement('option');
+          opt.value = i.id;
+          opt.textContent = `${i.name} (${i.code})`;
+          sel.appendChild(opt);
+        });
+      });
+
+      if (devItem) {
+        devItem.innerHTML = '';
+        state.inventoryItems
+          .filter((i) => i.category === 'أجهزة جديدة')
+          .forEach((i) => {
+            const opt = document.createElement('option');
+            opt.value = i.id;
+            opt.textContent = i.name;
+            devItem.appendChild(opt);
+          });
+      }
+
+      populateDepartmentsSelect();
+    }
+
+    function initApp() {
+      loadState();
+      ensureSeedUsers();
+      ensureDefaultDepartments();
+      populateSelectOptions();
+      selectTrack('hw_issue');
+      switchReportSubtab('tickets');
+      switchInventoryReportType('balances');
+      applySessionPermissions();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        initApp();
+      } catch (err) {
+        console.error('App initialization error:', err);
+      }
+    });
+  </script>
+</body>
+</html>
