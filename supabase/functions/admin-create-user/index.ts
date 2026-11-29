@@ -15,13 +15,13 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
   const authHeader = req.headers.get("Authorization");
   if (!url || !anonKey || !serviceKey || !authHeader) return json({ error: "Server configuration or authorization missing" }, 401);
 
   try {
-    const caller = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const caller = createClient(url, publishableKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: { user }, error: userError } = await caller.auth.getUser();
     if (userError || !user) return json({ error: "Unauthorized" }, 401);
     const { data: allowed, error: permissionError } = await caller.rpc("hd_has_perm", { p: "admin_panel" });
@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
     if (password.length < 6 || password.length > 72) return json({ error: "Password must be 6 to 72 characters" }, 400);
     if (!profileData || typeof profileData !== "object" || Array.isArray(profileData)) return json({ error: "Invalid profile data" }, 400);
 
-    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const admin = createClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email: `${username}@helpdesk.local`, password, email_confirm: true, user_metadata: { username },
     });
