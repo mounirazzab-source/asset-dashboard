@@ -247,12 +247,12 @@
         if (pass) { const r = await db.rpc('hd_admin_set_password', { target: editId, new_password: pass }); if (r.error) throw r.error; }
       } else {
         if (!pass) throw new Error('أدخل كلمة مرور (6 أحرف على الأقل) للمستخدم الجديد.');
-        const tmp = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-        const { data: su, error: se } = await tmp.auth.signUp({ email: emailOf(username), password: pass });
-        if (se) throw se;
-        if (!su.user) throw new Error('تعذر إنشاء الحساب.');
-        const { error } = await db.from('hd_profiles').insert({ id: su.user.id, username, data });
-        if (error) { await db.rpc('hd_admin_delete_user', { target: su.user.id }); throw error; }
+        const { data: created, error: createError } = await db.functions.invoke('admin-create-user', {
+          body: { username, password: pass, profileData: data }
+        });
+        if (createError) throw createError;
+        if (created?.error) throw new Error(created.error);
+        if (!created?.user_id) throw new Error('تعذر إنشاء حساب الموظف وملف صلاحياته.');
       }
       await loadUsers();
       resetUserForm();
