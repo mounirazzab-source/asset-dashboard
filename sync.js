@@ -76,6 +76,7 @@
     if (staff && hasPermission('admin_panel')) await loadUsers(); else state.users = [];
     populateSelectOptions();
     generateAutoInventoryCode();
+    refreshViews();
   }
 
   /* ---------- الإرسال (فروقات فقط) ---------- */
