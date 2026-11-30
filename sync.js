@@ -226,6 +226,9 @@
   db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && state.session.mode === 'staff') window.logoutToGate(); });
 
   /* ---------- إدارة المستخدمين (أدمن) ---------- */
+  window.saveUserWithPermissions الموجودة في sync.js
+     (من سطر "window.saveUserWithPermissions = async function" حتى "};" التي تسبق window.applyUserPasswordChange).
+     في تعديل مستخدم موجود: نفس الكود القديم. في مستخدم جديد: استدعاء Edge Function مع إظهار سبب الفشل الحقيقي. */
   window.saveUserWithPermissions = async function (event) {
     event.preventDefault();
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
@@ -247,19 +250,20 @@
         if (pass) { const r = await db.rpc('hd_admin_set_password', { target: editId, new_password: pass }); if (r.error) throw r.error; }
       } else {
         if (!pass) throw new Error('أدخل كلمة مرور (6 أحرف على الأقل) للمستخدم الجديد.');
-        const { data: created, error: createError } = await db.functions.invoke('admin-create-user', {
+        // db.functions.invoke يرسل توكن الجلسة الحالية تلقائيًا في Authorization
+        const { data: res, error: fe } = await db.functions.invoke('admin-create-user', {
           body: { username, password: pass, profileData: data }
-        });        if (createError) {
-          let detail = createError.message;
+        });
+        if (fe) {
+          let detail = fe.message || 'خطأ غير معروف';
           try {
-            const st = createError.context && createError.context.status;
-            const j = await createError.context.json();
-            detail = `HTTP ${st} — ` + (j.stage ? `[${j.stage}] ${j.message}` : (j.message || JSON.stringify(j)));
-          } catch (_) { /* خطأ شبكة أو CORS */ }
+            const status = fe.context && fe.context.status;
+            const j = await fe.context.json();
+            detail = `HTTP ${status} — ` + (j.stage ? `[${j.stage}] ${j.message}` : (j.message || JSON.stringify(j)));
+          } catch (_) { /* خطأ شبكة/CORS: لا يوجد رد قابل للقراءة */ }
           throw new Error(detail);
         }
-        if (created?.error) throw new Error(created.error);
-        if (!created?.user_id) throw new Error('تعذر إنشاء حساب الموظف وملف صلاحياته.');
+        if (!res || res.ok !== true) throw new Error((res && res.message) || 'رد غير متوقع من الدالة');
       }
       await loadUsers();
       resetUserForm();
@@ -267,7 +271,10 @@
       renderAdminUsersTable();
       recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${inf.roleLabel}`);
       showBanner(`تم حفظ المستخدم (${name}) بصلاحياته (${perms.length} صلاحية)`);
-    } catch (e) { alert('تعذر الحفظ: ' + (e.message || e)); showBanner('تعذر الحفظ: ' + (e.message || e), 'error'); }
+    } catch (e) {
+      console.error('saveUser failed:', e);
+      showBanner('تعذر الحفظ: ' + (e.message || e), 'error');
+    }
   };
 
   window.applyUserPasswordChange = async function (userId) {
