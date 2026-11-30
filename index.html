@@ -1642,54 +1642,7 @@
       showBanner(`مرحبًا ${name} في ${getFacilityName(facId)}`);
     }
 
-    function handleStaffLogin(event) {
-      event.preventDefault();
-      const username = (document.getElementById('staff-login-user')?.value || '').trim();
-      const enteredPass = (document.getElementById('staff-login-pass')?.value || '').trim();
-      const user = state.users.find((u) => (u.username || '').trim() === username);
-
-      if (!user) {
-        showBanner('اسم المستخدم غير موجود.', 'error');
-        return;
-      }
-
-      const expectedPass = user.password || '1234';
-      if (!enteredPass || enteredPass !== expectedPass) {
-        showBanner('كلمة المرور غير صحيحة لهذا الحساب.', 'error');
-        return;
-      }
-
-      const effectivePerms = Array.isArray(user.permissions) ? [...user.permissions] : [];
-      const inferred = inferRoleFromPermissions(effectivePerms);
-
-      state.session = {
-        mode: 'staff',
-        userId: user.id,
-        userName: user.name,
-        phone: '01000000000',
-        role: role,
-        roleLabel: user.roleLabel || inferred.roleLabel,
-        facilityId: user.facilityIds[0] || 'FAC-01',
-        facilityIds: [...user.facilityIds],
-        permissions: effectivePerms
-      };
-
-      state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
-      applySessionPermissions();
-      showBanner(`تم تسجيل الدخول بنجاح بصلاحية: ${state.session.roleLabel}`);
-    }
-
-    function logoutToGate() {
-      state.session = { mode: 'gate' };
-
-      // مسح بيانات الدخول من الحقول عند تسجيل الخروج
-      const usernameInput = document.getElementById('staff-login-user');
-      const passwordInput = document.getElementById('staff-login-pass');
-      if (usernameInput) usernameInput.value = '';
-      if (passwordInput) passwordInput.value = '';
-
-      applySessionPermissions();
-    }
+    // تسجيل دخول وخروج الموظفين يتم حصريًا عبر Supabase Auth في sync.js.
 
     function applySessionPermissions() {
       const gateEl = document.getElementById('auth-gate-screen');
