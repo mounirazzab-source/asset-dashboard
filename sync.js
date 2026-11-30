@@ -249,8 +249,15 @@
         if (!pass) throw new Error('أدخل كلمة مرور (6 أحرف على الأقل) للمستخدم الجديد.');
         const { data: created, error: createError } = await db.functions.invoke('admin-create-user', {
           body: { username, password: pass, profileData: data }
-        });
-        if (createError) throw createError;
+        });        if (createError) {
+          let detail = createError.message;
+          try {
+            const st = createError.context && createError.context.status;
+            const j = await createError.context.json();
+            detail = `HTTP ${st} — ` + (j.stage ? `[${j.stage}] ${j.message}` : (j.message || JSON.stringify(j)));
+          } catch (_) { /* خطأ شبكة أو CORS */ }
+          throw new Error(detail);
+        }
         if (created?.error) throw new Error(created.error);
         if (!created?.user_id) throw new Error('تعذر إنشاء حساب الموظف وملف صلاحياته.');
       }
