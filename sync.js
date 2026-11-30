@@ -267,7 +267,7 @@
       renderAdminUsersTable();
       recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${inf.roleLabel}`);
       showBanner(`تم حفظ المستخدم (${name}) بصلاحياته (${perms.length} صلاحية)`);
-    } catch (e) { showBanner('تعذر الحفظ: ' + (e.message || e), 'error'); }
+    } catch (e) { alert('تعذر الحفظ: ' + (e.message || e)); showBanner('تعذر الحفظ: ' + (e.message || e), 'error'); }
   };
 
   window.applyUserPasswordChange = async function (userId) {
