@@ -226,9 +226,7 @@
   db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && state.session.mode === 'staff') window.logoutToGate(); });
 
   /* ---------- إدارة المستخدمين (أدمن) ---------- */
-  window.saveUserWithPermissions الموجودة في sync.js
-     (من سطر "window.saveUserWithPermissions = async function" حتى "};" التي تسبق window.applyUserPasswordChange).
-     في تعديل مستخدم موجود: نفس الكود القديم. في مستخدم جديد: استدعاء Edge Function مع إظهار سبب الفشل الحقيقي. */
+  // دالة حفظ المستخدمين وصلاحياتهم.
   window.saveUserWithPermissions = async function (event) {
     event.preventDefault();
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
