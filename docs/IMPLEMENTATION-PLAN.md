@@ -1,0 +1,228 @@
+# Implementation Plan — Asset Dashboard
+
+> Status: planning and documentation only. No application code, database schema, records, users, permissions, or deployment targets are changed by this document.
+
+## 1. Scope and safety rules
+
+This plan applies to the development branch `feature/user-roles-permissions` of `mounirazzab-source/asset-dashboard`.
+
+- Keep the currently published application unchanged.
+- Do not merge to `main` or deploy without separate explicit approval.
+- Do not delete or overwrite existing records, accounts, facilities, departments, applications, or permissions.
+- Do not change Supabase schema, RLS, Auth users, Edge Functions, Storage, or data without presenting the exact proposed change and obtaining approval first.
+- Treat all existing data as valuable; use additive, reversible migrations and verified backups before any approved data migration.
+- Never expose secrets or privileged keys in source code, documentation, logs, or client bundles.
+
+## 2. Initial read-only baseline
+
+The following were inspected read-only on the development branch:
+
+- `index.html`
+- `sync.js`
+- `config.js` (metadata only; secret values are not reproduced)
+
+Recorded file blob SHAs at inspection:
+
+| File | Blob SHA |
+|---|---|
+| `index.html` | `f7405eaaa6a9247ec0ecdc97c67fe34cea495e66` |
+| `sync.js` | `6c081825ecbfa7d0b9a93821ee8c546cfdaef415` |
+| `config.js` | `d944ec472e8518e5dd686547225667510d0b90f7` |
+
+Read-only Supabase inspection identified two identity/data patterns:
+
+- `hd_profiles`: 4 rows at inspection; linked to `auth.users`.
+- `hd_records`: 59 rows at inspection; JSONB collections with a composite key `(collection, id)`.
+- Legacy relational `profiles`: 1 row at inspection.
+- Legacy relational operational tables exist; most inspected operational tables had zero rows.
+- The inspected migration list was empty.
+
+Counts are a point-in-time observation, not a guarantee of current counts. No data contents or credentials are reproduced here.
+
+## 3. Current architecture — preserve while assessing
+
+### Current application path
+
+- Front end: static HTML/JavaScript application.
+- Hosting: GitHub Pages.
+- Authentication and cloud data: Supabase.
+- Synchronization logic: `sync.js`.
+- Existing JSONB model: `hd_records` and `hd_profiles`.
+- Existing relational model: legacy tables such as `profiles`, `facilities`, `departments`, `tickets`, `assets`, `inventory_items`, and related tables.
+
+### Identity source decision — not yet approved
+
+Do not create a new user/profile system yet. First determine the authoritative identity/profile source and map:
+
+1. Supabase Auth user ID.
+2. `hd_profiles` identity and JSONB profile fields.
+3. Legacy `profiles` identity and role fields.
+4. Application role and permission interpretation.
+5. Facility assignments and their consistency.
+
+The implementation must not silently merge, delete, or rewrite either profile model.
+
+## 4. Target functional architecture
+
+The intended design is organized into these modules:
+
+1. Identity, roles, permissions, and facility scope.
+2. Helpdesk tickets, conversations, assignments, technical actions, and history.
+3. Central inventory, stock requests, technical review, partial issue, and stock ledger.
+4. Work orders and assignments.
+5. Assets and asset lifecycle.
+6. System applications and per-facility outages.
+7. Notifications and durable record links.
+8. Reporting, audit trail, and synchronization.
+
+## 5. Approved business rules to preserve
+
+### Roles
+
+- ADMIN — system administrator.
+- FACILITY_MANAGER — facility manager.
+- TECHNICIAN — technical support engineer.
+- STOREKEEPER — central storekeeper.
+- WORK_ORDER_MANAGER — work-order manager.
+- DIGITAL_TRANSFORMATION — digital transformation officer.
+
+### Facility scope
+
+- Facility manager: exactly one assigned facility.
+- Technician: one or more assigned facilities.
+- No implicit fallback to the first facility or a hard-coded facility ID.
+- Database policies must enforce facility scope; front-end filtering is not a security boundary.
+
+### Tickets
+
+- Tickets are durable records with a visible reference number.
+- Authorized parties within the ticket's facility scope can participate in the same conversation.
+- Replies/messages are separate from technical actions.
+- Internal notes are visible only to specifically authorized staff.
+- Preserve message sender identity and timestamps.
+- Archive rather than routinely hard-delete records.
+
+### Inventory and stock requests
+
+- One central store serves all facilities.
+- Actual stock balances are visible only to ADMIN and STOREKEEPER.
+- Other roles may see only their request's quantities and progress, never central stock balances.
+- A request may contain multiple items, each with its own status.
+- Technical approval is required before issue.
+- Partial issue is supported and remaining quantities stay open.
+- Unavailable stock remains an open need; it is not automatically a rejection.
+- Each successful issue creates a traceable stock transaction.
+- Prevent duplicate deductions on retries; prohibit negative stock.
+- Correct posted transactions through documented reversal/correction entries, not silent edits.
+
+### Outages and retention
+
+- Outages are recorded per facility, with branch-level aggregate reporting.
+- Use soft-delete/archive and audit history for routine record lifecycle operations.
+
+### Synchronization
+
+- Show synchronized status only after server confirmation.
+- Offline operations require durable queuing, retry handling, conflict detection, and idempotency.
+- A local UI state must not imply a successful cloud write.
+
+## 6. Proposed implementation sequence
+
+### Phase 0 — baseline and safeguards
+
+- Reconfirm branch, file SHAs, Supabase project, table inventory, policies, functions, and views.
+- Inspect existing application flows and data mappings.
+- Establish a documented backup and restore procedure before any approved database change.
+- Define a test environment or isolated test dataset.
+
+### Phase 1 — identity and access control
+
+- Resolve the authoritative profile source without deleting either existing model.
+- Specify roles, permissions, user-facility assignments, and administrative workflows.
+- Define default-deny RLS policies and facility-scope checks.
+- Enforce exact-one facility for facility managers and one-or-more for technicians.
+- Test role boundaries and cross-facility isolation.
+
+### Phase 2 — tickets and conversations
+
+- Specify ticket references, status history, messages, internal notes, assignments, actions, and attachments.
+- Enforce facility scope and message visibility in the database.
+- Test concurrent assignment and conversation access.
+
+### Phase 3 — inventory and requests
+
+- Specify central stock, immutable transaction ledger, requests, per-item reviews, partial issues, and idempotency.
+- Enforce balance confidentiality in tables, views, RPCs, reports, and APIs.
+- Test approval, partial issue, unavailable stock, reversals, and duplicate retries.
+
+### Phase 4 — work orders and assets
+
+- Implement scoped work-order assignment and history.
+- Link assets to facilities, departments, tickets, and work orders.
+- Preserve asset movement and maintenance history.
+
+### Phase 5 — applications, outages, and notifications
+
+- Implement per-facility outage records and branch reporting.
+- Make notifications point to durable records.
+- Preserve notification and outage history.
+
+### Phase 6 — reporting, audit, and synchronization
+
+- Build role-scoped reports.
+- Centralize immutable audit events.
+- Replace optimistic sync indicators with confirmed operation states.
+- Add offline queue and conflict recovery.
+
+### Phase 7 — migration, acceptance, and release
+
+- Map old JSONB collections and legacy relational records to the target model.
+- Run a trial migration against an isolated copy.
+- Reconcile counts, identifiers, relationships, and representative field values.
+- Run security and functional acceptance tests.
+- Obtain separate approval for production migration, merge, and deployment.
+
+## 7. Data migration principles
+
+- Do not drop `hd_records`, `hd_profiles`, or legacy tables as part of initial implementation.
+- Do not assume similarly named legacy and JSONB collections are interchangeable.
+- Produce an explicit source-to-target mapping for every collection and table.
+- Preserve original identifiers and source references wherever possible.
+- Detect duplicates and conflicting records; do not resolve them by silent overwrite.
+- Record migration batch, source, timestamp, and reconciliation outcome.
+- Keep a rollback plan and retain the original data until migration acceptance is signed off.
+
+## 8. Security acceptance criteria
+
+- Default deny for unclassified tables and operations.
+- No authorization based on user-editable metadata.
+- RLS covers every exposed table.
+- Views do not unintentionally bypass RLS; review view ownership and security-invoker behavior.
+- UPDATE policies include both row visibility and new-row checks.
+- Privileged functions have explicit execution grants, safe search paths, and authorization checks.
+- No client-side service-role or secret keys.
+- Inventory balance cannot be obtained by unauthorized roles through direct table access, views, RPCs, reports, or API endpoints.
+- Cross-facility reads and writes are denied at the database layer.
+- Audit records are protected against ordinary user modification or deletion.
+
+## 9. Change approval gates
+
+No implementation change proceeds without a separate review and explicit approval of the exact change.
+
+| Change category | Required approval |
+|---|---|
+| New or modified application file | Review diff and approve file change |
+| New database table/index/constraint | Review SQL and impact, then approve |
+| RLS policy or database function | Review exact policy/function and test plan, then approve |
+| User, role, or facility assignment change | Explicit approval of affected accounts and assignments |
+| Data migration or backfill | Approve mapping, backup, trial results, and rollback plan |
+| Merge to `main` | Separate explicit approval |
+| Production deployment | Separate explicit approval |
+
+## 10. Current status
+
+- This document is an implementation plan, not an implementation.
+- The baseline inspection was read-only.
+- No application code has been changed by the plan.
+- No Supabase schema, RLS, Auth users, records, or permissions have been changed.
+- No merge or deployment has been performed.
