@@ -1641,13 +1641,17 @@
 
     function handleStaffLogin(event) {
       event.preventDefault();
-      const userId = document.getElementById('staff-login-user')?.value;
+      const username = (document.getElementById('staff-login-user')?.value || '').trim();
       const enteredPass = (document.getElementById('staff-login-pass')?.value || '').trim();
-      const user = state.users.find((u) => u.id === userId) || state.users[0];
-      if (!user) return;
+      const user = state.users.find((u) => (u.username || '').trim() === username);
+
+      if (!user) {
+        showBanner('اسم المستخدم غير موجود.', 'error');
+        return;
+      }
 
       const expectedPass = user.password || '1234';
-      if (enteredPass && enteredPass !== expectedPass) {
+      if (!enteredPass || enteredPass !== expectedPass) {
         showBanner('كلمة المرور غير صحيحة لهذا الحساب.', 'error');
         return;
       }
