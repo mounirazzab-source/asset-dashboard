@@ -11,8 +11,11 @@
   // معرّفات لا تتصادم بين الأجهزة (تستخدمها المنظومة عند إنشاء بلاغ/توقف)
   window.newRecordSuffix = () => Date.now().toString(36).slice(-6).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
 
+// امسح بيانات العرض التجريبي مبكرًا حتى لا تظهر حتى لو تعذر الاتصال بالسحابة.
+  ['assets', 'inventory', 'tickets', 'outages', 'notifications', 'users'].forEach((k) => { state[k] = []; });
+
   const configured = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/YOUR-/.test(CFG.SUPABASE_URL + CFG.SUPABASE_ANON_KEY);
-  if (!configured || !window.supabase) { console.warn('Supabase غير مُعدّ — المنظومة تعمل محليًا فقط.'); return; }
+  if (!configured || !window.supabase) { console.warn('Supabase غير مُعدّ — تم تعطيل بيانات العرض التجريبي.'); return; }
 
   const db = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
   const SB = (window.SB = { db, snap: {}, busy: false, dirty: false, fails: 0 });
@@ -22,9 +25,6 @@
   const emailOf = (u) => `${String(u).trim().toLowerCase()}@${CFG.LOGIN_DOMAIN || 'helpdesk.local'}`;
   const gateSession = () => ({ mode: 'gate', userId: null, userName: '', phone: '', role: 'guest', roleLabel: '', facilityId: '', facilityIds: [], permissions: [] });
   const canReadInventory = () => ['inventory_manage', 'requests_approve', 'tickets_manage'].some(hasPermission);
-
-  // امسح بيانات العرض التجريبي — البيانات الحقيقية تأتي من Supabase
-  ['assets', 'inventory', 'tickets', 'outages', 'notifications', 'users'].forEach((k) => (state[k] = []));
 
   /* ---------- مؤشر المزامنة ---------- */
   function setSync(st, detail) {
