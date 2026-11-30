@@ -190,9 +190,12 @@
     const { data: prof } = await db.from('hd_profiles').select('*').eq('id', user.id).maybeSingle();
     if (!prof) { showBanner('هذا الحساب غير مفعّل في المنظومة. راجع مدير النظام.', 'error'); return false; }
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
+    const roleLabels = { admin: 'مدير النظام', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
+    const effectiveRole = Object.prototype.hasOwnProperty.call(roleLabels, d.role) ? d.role : inf.role;
+    const effectiveRoleLabel = roleLabels[effectiveRole] || d.roleLabel || inf.roleLabel;
     state.session = {
       mode: 'staff', userId: prof.id, userName: d.name || prof.username, phone: d.phone || '',
-      role: inf.role, roleLabel: d.roleLabel || inf.roleLabel,
+      role: effectiveRole, roleLabel: effectiveRoleLabel,
       facilityId: (d.facilityIds || [])[0] || 'FAC-01', facilityIds: [...(d.facilityIds || [])], permissions: [...perms]
     };
     state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
@@ -232,15 +235,18 @@
     event.preventDefault();
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
-    const perms = getCheckedPermissionKeys(), inf = inferRoleFromPermissions(perms);
+    const perms = getCheckedPermissionKeys(), role = val('usr-role');
+    const roleLabels = { admin: 'مدير النظام', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
+    const roleLabel = roleLabels[role];
+    if (!roleLabel) return showBanner('اختر الدور الوظيفي للمستخدم.', 'error');
     let fac = [];
-    if (inf.role === 'facility_manager') { const f = val('usr-single-facility') || state.facilities[0]?.id; if (f) fac = [f]; }
+    if (role === 'facility_manager') { const f = val('usr-single-facility') || state.facilities[0]?.id; if (f) fac = [f]; }
     else fac = Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value);
     const existing = state.users.find((u) => u.id === editId);
     const username = (existing ? existing.username : val('usr-username')).toLowerCase();
     if (!name || !username) return;
     if (!/^[a-z0-9._-]{3,30}$/.test(username)) return showBanner('اسم المستخدم: حروف إنجليزية صغيرة وأرقام و . _ - فقط (3 إلى 30).', 'error');
-    const data = { name, role: inf.role, roleLabel: inf.roleLabel, facilityIds: fac, permissions: perms };
+    const data = { name, role, roleLabel, facilityIds: fac, permissions: perms };
     try {
       if (pass && pass.length < 6) throw new Error('كلمة المرور 6 أحرف على الأقل.');
       if (editId) {
@@ -268,7 +274,7 @@
       resetUserForm();
       populateSelectOptions();
       renderAdminUsersTable();
-      recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${inf.roleLabel}`);
+      recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${roleLabel}`);
       showBanner(`تم حفظ المستخدم (${name}) بصلاحياته (${perms.length} صلاحية)`);
     } catch (e) {
       console.error('saveUser failed:', e);
