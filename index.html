@@ -90,7 +90,7 @@
 
         <div class="mt-8 pt-5 border-t border-teal-800/80 text-xs text-teal-200 space-y-1">
           <div>• دخول مباشر لموظفي المنشآت لفتح البلاغات ومتابعة استعادة الأنظمة.</div>
-          <div>• تحديد الدور الوظيفي تلقائيًا بناءً على صلاحيات الحساب.</div>
+          <div>• تحديد الدور الوظيفي وفق الدور المعتمد وصلاحيات الحساب.</div>
         </div>
       </div>
 
@@ -126,7 +126,7 @@
         <form onsubmit="handleStaffLogin(event)" class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-extrabold text-slate-900">2) دخول فريق العمل والإدارة</h2>
-            <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 text-[11px] font-bold">الدور يتحدد تلقائيًا</span>
+            <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 text-[11px] font-bold">الدخول السحابي للموظفين</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -3788,77 +3788,8 @@
       }
     }
 
-    function saveUserWithPermissions(event) {
-      event.preventDefault();
-      if (!hasPermission('admin_panel')) {
-        showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
-        return;
-      }
-      const editId = document.getElementById('usr-edit-id')?.value;
-      const name = document.getElementById('usr-name')?.value.trim();
-      const username = document.getElementById('usr-username')?.value.trim();
-      const passwordInput = (document.getElementById('usr-password')?.value || '').trim();
-      const permissions = getCheckedPermissionKeys();
-      const role = document.getElementById('usr-role')?.value;
-      const roleLabel = ROLE_LABELS[role];
-      if (!role || !roleLabel) return showBanner('اختر الدور الوظيفي للمستخدم.', 'error');
-
-      let facilityIds = [];
-      if (role === 'facility_manager') {
-        const singleFac = document.getElementById('usr-single-facility')?.value || state.facilities[0]?.id;
-        if (singleFac) facilityIds = [singleFac];
-      } else {
-        facilityIds = Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value);
-      }
-
-      if (!name || !username) return;
-      if (role === 'facility_manager' && facilityIds.length !== 1) return showBanner('يجب ربط مدير المنشأة بمنشأة واحدة فقط.', 'error');
-      if (role === 'technician' && facilityIds.length === 0) return showBanner('حدد منشأة واحدة على الأقل لمهندس الدعم الفني.', 'error');
-      const existingUser = editId ? state.users.find((u) => u.id === editId) : null;
-      if ((!editId && passwordInput.length < 6) || (editId && passwordInput && passwordInput.length < 6)) {
-        showBanner('كلمة المرور 6 أحرف على الأقل.', 'error');
-        return;
-      }
-
-      if (editId) {
-        const existing = state.users.find((u) => u.id === editId);
-        if (existing) {
-          existing.name = name;
-          existing.username = username;
-          if (passwordInput) existing.password = passwordInput;
-          existing.role = role;
-          existing.roleLabel = roleLabel;
-          existing.permissions = [...permissions];
-          existing.facilityIds = [...facilityIds];
-
-          if (state.session.mode === 'staff' && state.session.userId === existing.id) {
-            state.session.userName = existing.name;
-            state.session.role = existing.role;
-            state.session.roleLabel = existing.roleLabel;
-            state.session.permissions = [...existing.permissions];
-            state.session.facilityIds = [...existing.facilityIds];
-            applySessionPermissions();
-          }
-        }
-      } else {
-        state.users.push({
-          id: `U-${Date.now()}`,
-          name,
-          username,
-          password: passwordInput,
-          role: inferred.role,
-          roleLabel: roleLabel,
-          facilityIds: [...facilityIds],
-          permissions: [...permissions]
-        });
-      }
-
-      resetUserForm();
-      populateSelectOptions();
-      renderAdminUsersTable();
-      recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${roleLabel}`);
-      showBanner(`تم تثبيت وحفظ المستخدم (${name}) بالدور المحدد وصلاحياته (${permissions.length})`);
-    }
+    // إدارة المستخدمين تتم حصريًا عبر الدالة السحابية المعرفة في sync.js.
+    // أزيل مسار الحفظ المحلي القديم لمنع إنشاء حسابات وهمية داخل المتصفح.
 
     function editUserPermissions(userId) {
       if (!hasPermission('admin_panel')) {
