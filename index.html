@@ -3726,26 +3726,6 @@
       onUserRoleChanged(selectedFacIds);
     }
 
-    /* legacy role inference retained for existing accounts */
-    function legacyRoleCompatibilityMarker() {
-      const checkedPerms = getCheckedPermissionKeys();
-      const inferred = inferRoleFromPermissions(checkedPerms);
-      const roleInput = document.getElementById('usr-computed-role');
-      if (roleInput) {
-        roleInput.value = inferred.roleLabel;
-      }
-
-      if (Array.isArray(selectedFacIds)) {
-        renderUserFacilitiesAssignmentUI(inferred.role, selectedFacIds);
-      } else {
-        const currentSelectedFacs = Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value);
-        const singleFacEl = document.getElementById('usr-single-facility');
-        const facList = singleFacEl ? [singleFacEl.value] : currentSelectedFacs;
-        renderUserFacilitiesAssignmentUI(inferred.role, facList);
-      }
-      return inferred;
-    }
-
     function ensureUserPermissionsCheckboxesRendered() {
       const box = document.getElementById('usr-permissions-checkboxes');
       if (!box) return;
@@ -3891,7 +3871,6 @@
       document.getElementById('usr-name').value = u.name;
       document.getElementById('usr-username').value = u.username;
       document.getElementById('usr-password').value = '';
-      document.getElementById('usr-role').value = '';
       const badgeEl = document.getElementById('usr-form-mode-badge');
       if (badgeEl) badgeEl.textContent = `وضع التعديل: ${u.name}`;
 
@@ -3908,6 +3887,7 @@
       document.getElementById('usr-name').value = '';
       document.getElementById('usr-username').value = '';
       document.getElementById('usr-password').value = '';
+      document.getElementById('usr-role').value = '';
       const badgeEl = document.getElementById('usr-form-mode-badge');
       if (badgeEl) badgeEl.textContent = 'وضع الإضافة: مستخدم جديد';
       setAllUserPermissions(false);
