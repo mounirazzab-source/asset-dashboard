@@ -1,56 +1,98 @@
-// Supabase Edge Function: admin-create-user
-// Deploy with Supabase server-managed secrets. Never expose the service-role key in the browser.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// supabase/functions/admin-create-user/index.ts
+// إنشاء مستخدم جديد للمنظومة — يتحقق من هوية المتصل وصلاحية admin_panel بنفسه قبل أي عملية إدارية.
+import { createClient } from "npm:@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+const ALLOWED_ORIGIN = "https://mounirazzab-source.github.io"; // غيّره لو نقلت الموقع لدومين آخر
+const cors = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+// كل فشل يرجع JSON فيه "stage" عشان نعرف أي مرحلة فشلت (بدون طباعة أي مفتاح أو توكن)
+const fail = (status: number, stage: string, message: string) => {
+  console.error(`[admin-create-user] stage=${stage} status=${status} msg=${message}`);
+  return json(status, { ok: false, stage, message });
+};
+
+// المتغيرات الحديثة قواميس JSON؛ نقرأ "default" ونرجع للأسماء القديمة لو وُجدت
+function pickKey(dictVar: string, legacyVar: string): string {
+  const raw = Deno.env.get(dictVar);
+  if (raw) {
+    try {
+      const d = JSON.parse(raw);
+      if (d && typeof d === "object" && typeof d.default === "string") return d.default;
+    } catch (_) { /* نكمل للاحتياطي */ }
+  }
+  return Deno.env.get(legacyVar) ?? "";
+}
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return fail(405, "method", "POST only");
 
-  const url = Deno.env.get("SUPABASE_URL");
-  const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
-  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
-  const authHeader = req.headers.get("Authorization");
-  if (!url || !anonKey || !serviceKey || !authHeader) return json({ error: "Server configuration or authorization missing" }, 401);
+  // 1) البيئة
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  const publishable = pickKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
+  const secret = pickKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
+  const missing = [!url && "SUPABASE_URL", !publishable && "publishable key", !secret && "secret key"].filter(Boolean);
+  if (missing.length) return fail(500, "env", `missing: ${missing.join(", ")}`);
 
-  try {
-    const caller = createClient(url, publishableKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: { user }, error: userError } = await caller.auth.getUser();
-    if (userError || !user) return json({ error: "Unauthorized" }, 401);
-    const { data: allowed, error: permissionError } = await caller.rpc("hd_has_perm", { p: "admin_panel" });
-    if (permissionError || allowed !== true) return json({ error: "Not allowed" }, 403);
+  // 2) هوية المتصل (نتحقق عبر خادم Auth نفسه، فلا نعتمد على نوع توقيع الـ JWT)
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return fail(401, "no_token", "Missing Authorization bearer token");
 
-    const body = await req.json();
-    const username = String(body.username || "").trim().toLowerCase();
-    const password = String(body.password || "");
-    const profileData = body.profileData;
-    if (!/^[a-z0-9._-]{3,30}$/.test(username)) return json({ error: "Invalid username" }, 400);
-    if (password.length < 6 || password.length > 72) return json({ error: "Password must be 6 to 72 characters" }, 400);
-    if (!profileData || typeof profileData !== "object" || Array.isArray(profileData)) return json({ error: "Invalid profile data" }, 400);
+  const caller = createClient(url, publishable, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: u, error: ue } = await caller.auth.getUser(token);
+  if (ue || !u?.user) return fail(401, "get_user", ue?.message ?? "invalid or expired session");
 
-    const admin = createClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: created, error: createError } = await admin.auth.admin.createUser({
-      email: `${username}@helpdesk.local`, password, email_confirm: true, user_metadata: { username },
-    });
-    if (createError) return json({ error: createError.message }, 400);
-    if (!created.user) return json({ error: "User creation failed" }, 500);
+  // 3) صلاحية الأدمن (دالة hd_has_perm من schema.sql)
+  const { data: isAdmin, error: pe } = await caller.rpc("hd_has_perm", { p: "admin_panel" });
+  if (pe) return fail(500, "perm_rpc", pe.message);
+  if (isAdmin !== true) return fail(403, "not_admin", "Admin permission required");
 
-    const { error: profileError } = await admin.from("hd_profiles").insert({
-      id: created.user.id, username, data: profileData,
-    });
-    if (profileError) {
-      await admin.auth.admin.deleteUser(created.user.id);
-      return json({ error: `Profile creation failed; auth user rolled back: ${profileError.message}` }, 400);
-    }
-    return json({ user_id: created.user.id });
-  } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Unexpected error" }, 500);
+  // 4) المدخلات
+  let body: any;
+  try { body = await req.json(); } catch (_) { return fail(400, "body", "Invalid JSON body"); }
+  const username = String(body?.username ?? "").trim().toLowerCase();
+  const password = String(body?.password ?? "");
+  const pd = body?.profileData;
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) return fail(400, "validate", "invalid username");
+  if (password.length < 6 || password.length > 72) return fail(400, "validate", "password must be 6-72 chars");
+  if (!pd || typeof pd !== "object" || Array.isArray(pd)) return fail(400, "validate", "profileData must be an object");
+  const data = {
+    name: String(pd.name ?? "").trim().slice(0, 100),
+    role: String(pd.role ?? ""),
+    roleLabel: String(pd.roleLabel ?? ""),
+    facilityIds: Array.isArray(pd.facilityIds) ? pd.facilityIds.map(String) : [],
+    permissions: Array.isArray(pd.permissions) ? pd.permissions.map(String) : [],
+  };
+  if (!data.name) return fail(400, "validate", "name is required");
+
+  // 5) إنشاء الحساب (مفتاح secret يبقى داخل الدالة فقط)
+  const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  const email = `${username}@${Deno.env.get("LOGIN_DOMAIN") ?? "helpdesk.local"}`;
+  const { data: created, error: ce } = await admin.auth.admin.createUser({
+    email, password, email_confirm: true, user_metadata: { username },
+  });
+  if (ce || !created?.user) {
+    const msg = ce?.message ?? "createUser returned no user";
+    return fail(/already|exists|registered/i.test(msg) ? 409 : 500, "create_user", msg);
   }
+
+  // 6) الملف الشخصي — ولو فشل نحذف الحساب حتى لا يبقى حساب يتيم
+  const { error: ie } = await admin.from("hd_profiles").insert({ id: created.user.id, username, data });
+  if (ie) {
+    const { error: de } = await admin.auth.admin.deleteUser(created.user.id);
+    return fail(500, "insert_profile", `${ie.message} | ${de ? "rollback FAILED: " + de.message : "rolled back"}`);
+  }
+
+  return json(200, { ok: true, user_id: created.user.id, username });
 });
