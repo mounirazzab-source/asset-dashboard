@@ -973,7 +973,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
-                <input id="usr-password" type="text" placeholder="6 أحرف على الأقل (عند التعديل: اتركها فارغة للإبقاء)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" />
+                <input id="usr-password" type="password" minlength="6" placeholder="6 أحرف على الأقل (عند التعديل: اتركها فارغة للإبقاء)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي التلقائي (حسب الصلاحيات)</label>
@@ -3812,6 +3812,11 @@
       }
 
       if (!name || !username) return;
+      const existingUser = editId ? state.users.find((u) => u.id === editId) : null;
+      if ((!editId && passwordInput.length < 6) || (editId && passwordInput && passwordInput.length < 6)) {
+        showBanner('كلمة المرور 6 أحرف على الأقل.', 'error');
+        return;
+      }
 
       if (editId) {
         const existing = state.users.find((u) => u.id === editId);
@@ -3838,7 +3843,7 @@
           id: `U-${Date.now()}`,
           name,
           username,
-          password: passwordInput || '1234',
+          password: passwordInput,
           role: inferred.role,
           roleLabel: inferred.roleLabel,
           facilityIds: [...facilityIds],
@@ -3892,7 +3897,7 @@
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الجديدة</label>
-            <input id="modal-new-user-password" type="text" value="" placeholder="6 أحرف على الأقل" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
+            <input id="modal-new-user-password" type="password" minlength="6" value="" placeholder="6 أحرف على الأقل" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
           </div>
           <div class="flex items-center justify-end gap-2">
             <button type="button" onclick="closeUserActionModal()" class="px-3.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">إلغاء</button>
@@ -3906,8 +3911,8 @@
     function applyUserPasswordChange(userId) {
       const u = state.users.find((x) => x.id === userId);
       const newPass = (document.getElementById('modal-new-user-password')?.value || '').trim();
-      if (!u || !newPass) {
-        showBanner('يرجى إدخال كلمة مرور صالحة.', 'error');
+      if (!u || newPass.length < 6) {
+        showBanner('كلمة المرور 6 أحرف على الأقل.', 'error');
         return;
       }
       u.password = newPass;
