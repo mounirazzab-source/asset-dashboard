@@ -952,7 +952,7 @@
       <section data-tab-panel="admin" class="hidden space-y-5">
         <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-base sm:text-lg font-extrabold text-teal-950">إدارة المستخدمين والصلاحيات (الدور يُحدّد تلقائيًا)</h2>
+            <h2 class="text-base sm:text-lg font-extrabold text-teal-950">إدارة المستخدمين والأدوار والصلاحيات</h2>
             <div class="flex items-center gap-2 text-xs">
               <button type="button" onclick="setAllUserPermissions(true)" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-900 border border-teal-200 font-bold cursor-pointer">تحديد الكل</button>
               <button type="button" onclick="setAllUserPermissions(false)" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">إلغاء الكل</button>
@@ -976,8 +976,8 @@
                 <input id="usr-password" type="password" minlength="6" placeholder="6 أحرف على الأقل (عند التعديل: اتركها فارغة للإبقاء)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي التلقائي (حسب الصلاحيات)</label>
-                <input id="usr-computed-role" type="text" readonly placeholder="يُحدّد تلقائيًا..." class="w-full rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-extrabold text-indigo-950" />
+                <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
+                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="storekeeper">أمين المخزن</option><option value="work_order_manager">مسؤول أوامر الشغل</option><option value="digital_transformation">مسؤول التحول الرقمي</option></select>
               </div>
             </div>
 
@@ -1093,6 +1093,9 @@
     // =========================================================
     // 1) البيانات الأساسية للمنشآت والأقسام والتطبيقات والصلاحيات
     // =========================================================
+    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'work_order_manager',label:'مسؤول أوامر الشغل'},{role:'digital_transformation',label:'مسؤول التحول الرقمي'}];
+    const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
+
     const PERMISSION_DEFS = [
       { key: 'dashboard_view', label: 'عرض لوحة المتابعة' },
       { key: 'tickets_manage', label: 'متابعة وإغلاق البلاغات' },
@@ -1664,7 +1667,7 @@
         userId: user.id,
         userName: user.name,
         phone: '01000000000',
-        role: inferred.role,
+        role: role,
         roleLabel: user.roleLabel || inferred.roleLabel,
         facilityId: user.facilityIds[0] || 'FAC-01',
         facilityIds: [...user.facilityIds],
@@ -3709,7 +3712,22 @@
       return Array.from(container.querySelectorAll('input[type="checkbox"].usr-perm-chk:checked')).map((el) => el.value);
     }
 
+    function getSelectedFacilityIds() {
+      const single = document.getElementById('usr-single-facility');
+      return single ? [single.value].filter(Boolean) : Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value);
+    }
+
+    function onUserRoleChanged(selectedFacIds = null) {
+      const role = document.getElementById('usr-role')?.value || '';
+      renderUserFacilitiesAssignmentUI(role, Array.isArray(selectedFacIds) ? selectedFacIds : getSelectedFacilityIds());
+    }
+
     function syncAutoRoleFromDom(selectedFacIds = null) {
+      onUserRoleChanged(selectedFacIds);
+    }
+
+    /* legacy role inference retained for existing accounts */
+    function legacyRoleCompatibilityMarker() {
       const checkedPerms = getCheckedPermissionKeys();
       const inferred = inferRoleFromPermissions(checkedPerms);
       const roleInput = document.getElementById('usr-computed-role');
@@ -3801,10 +3819,12 @@
       const username = document.getElementById('usr-username')?.value.trim();
       const passwordInput = (document.getElementById('usr-password')?.value || '').trim();
       const permissions = getCheckedPermissionKeys();
-      const inferred = inferRoleFromPermissions(permissions);
+      const role = document.getElementById('usr-role')?.value;
+      const roleLabel = ROLE_LABELS[role];
+      if (!role || !roleLabel) return showBanner('اختر الدور الوظيفي للمستخدم.', 'error');
 
       let facilityIds = [];
-      if (inferred.role === 'facility_manager') {
+      if (role === 'facility_manager') {
         const singleFac = document.getElementById('usr-single-facility')?.value || state.facilities[0]?.id;
         if (singleFac) facilityIds = [singleFac];
       } else {
@@ -3812,6 +3832,8 @@
       }
 
       if (!name || !username) return;
+      if (role === 'facility_manager' && facilityIds.length !== 1) return showBanner('يجب ربط مدير المنشأة بمنشأة واحدة فقط.', 'error');
+      if (role === 'technician' && facilityIds.length === 0) return showBanner('حدد منشأة واحدة على الأقل لمهندس الدعم الفني.', 'error');
       const existingUser = editId ? state.users.find((u) => u.id === editId) : null;
       if ((!editId && passwordInput.length < 6) || (editId && passwordInput && passwordInput.length < 6)) {
         showBanner('كلمة المرور 6 أحرف على الأقل.', 'error');
@@ -3824,8 +3846,8 @@
           existing.name = name;
           existing.username = username;
           if (passwordInput) existing.password = passwordInput;
-          existing.role = inferred.role;
-          existing.roleLabel = inferred.roleLabel;
+          existing.role = role;
+          existing.roleLabel = roleLabel;
           existing.permissions = [...permissions];
           existing.facilityIds = [...facilityIds];
 
@@ -3845,7 +3867,7 @@
           username,
           password: passwordInput,
           role: inferred.role,
-          roleLabel: inferred.roleLabel,
+          roleLabel: roleLabel,
           facilityIds: [...facilityIds],
           permissions: [...permissions]
         });
@@ -3854,8 +3876,8 @@
       resetUserForm();
       populateSelectOptions();
       renderAdminUsersTable();
-      recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${inferred.roleLabel}`);
-      showBanner(`تم تثبيت وحفظ المستخدم (${name}) بصلاحياته المحددة (${permissions.length} صلاحية)`);
+      recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${roleLabel}`);
+      showBanner(`تم تثبيت وحفظ المستخدم (${name}) بالدور المحدد وصلاحياته (${permissions.length})`);
     }
 
     function editUserPermissions(userId) {
@@ -3869,6 +3891,7 @@
       document.getElementById('usr-name').value = u.name;
       document.getElementById('usr-username').value = u.username;
       document.getElementById('usr-password').value = '';
+      document.getElementById('usr-role').value = '';
       const badgeEl = document.getElementById('usr-form-mode-badge');
       if (badgeEl) badgeEl.textContent = `وضع التعديل: ${u.name}`;
 
@@ -3876,7 +3899,8 @@
       document.querySelectorAll('#usr-permissions-checkboxes input[type="checkbox"].usr-perm-chk').forEach((chk) => {
         chk.checked = perms.includes(chk.value);
       });
-      syncAutoRoleFromDom(u.facilityIds || []);
+      document.getElementById('usr-role').value = ROLE_LABELS[u.role] ? u.role : inferRoleFromPermissions(perms).role;
+      onUserRoleChanged(u.facilityIds || []);
     }
 
     function resetUserForm() {
@@ -3887,6 +3911,7 @@
       const badgeEl = document.getElementById('usr-form-mode-badge');
       if (badgeEl) badgeEl.textContent = 'وضع الإضافة: مستخدم جديد';
       setAllUserPermissions(false);
+      onUserRoleChanged([]);
     }
 
     function openChangePasswordModal(userId) {
@@ -3966,7 +3991,7 @@
       if (!tbody) return;
       tbody.innerHTML = state.users
         .map((u) => {
-          const computedRoleLabel = u.roleLabel || inferRoleFromPermissions(u.permissions).roleLabel;
+          const computedRoleLabel = ROLE_LABELS[u.role] || u.roleLabel || inferRoleFromPermissions(u.permissions).roleLabel;
           return `
           <tr class="hover:bg-slate-50">
             <td class="p-3 font-bold">${u.name} <span class="text-slate-400">(${u.username})</span></td>
