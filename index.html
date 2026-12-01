@@ -2337,7 +2337,7 @@
         (hasPermission('admin_panel') || state.session.facilityIds.includes(t.facilityId)) &&
         !['approved', 'partially_fulfilled', 'fulfilled', 'rejected'].includes(status);
       const canIssue = state.session.mode === 'staff' &&
-        (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))) &&
+        state.session.role === 'storekeeper' && hasPermission('inventory_manage') &&
         ['approved', 'partially_fulfilled'].includes(status) && remaining > 0;
       const stockOptions = (state.inventory || []).map(function (item) {
         const code = escapeEquipmentHtml(item.code);
@@ -2442,6 +2442,9 @@
 
     async function submitEquipmentIssue(event, ticketId) {
       event.preventDefault();
+      if (state.session.mode !== 'staff' || state.session.role !== 'storekeeper' || !hasPermission('inventory_manage')) {
+        return showBanner('صرف الأجهزة من المخزن متاح لأمين المخزن فقط.', 'error');
+      }
       const stockItemId = document.getElementById('issue-item-' + ticketId).value;
       const quantity = Number(document.getElementById('issue-qty-' + ticketId).value);
       const recipient = document.getElementById('issue-recipient-' + ticketId).value.trim();
@@ -2990,7 +2993,7 @@
         const next=type==='number'?Number(raw):String(raw).trim();
         if(type==='number' && (!Number.isFinite(next)||next<0)) throw new Error('القيم الرقمية يجب أن تكون صفرًا أو أكبر.');
         if(String(next)!==String(item[key]??(key==='minQty'?3:''))){
-          current[key]=item[key]??(key==='minQty'?3:null);
+          if (Object.prototype.hasOwnProperty.call(item,key)) current[key]=item[key];
           proposed[key]=next;
         }
       });
