@@ -3321,6 +3321,9 @@
       return 'pending';
     }
     function getEquipmentStockMatch(t) {
+      const canViewStock = hasPermission('admin_panel') ||
+        (state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage'));
+      if (!canViewStock) return {status:'restricted',label:'بيانات المخزون غير متاحة لهذا الدور',qty:null};
       const name=String(t.requestedItemName||t.itemName||t.itemId||'').trim().toLowerCase();
       const id=String(t.itemId||'').trim().toLowerCase();
       const item=(state.inventory||[]).find(x=>{
