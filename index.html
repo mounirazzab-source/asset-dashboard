@@ -1744,7 +1744,8 @@
         });
       }
 
-      const canManageInventory = state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage')));
+      // المخزن يظل ظاهرًا لأمين المخزن للعرض والصرف، لكن التعديل اليدوي للأرصدة والأصناف لمدير النظام فقط.
+      const canManageInventory = state.session.mode === 'staff' && hasPermission('admin_panel');
       const invForm = document.querySelector('[data-tab-panel="inventory"] form');
       if (invForm) {
         invForm.querySelectorAll('input, select, button').forEach((ctrl) => {
@@ -2757,6 +2758,9 @@
 
     function addInventoryItem(event) {
       event.preventDefault();
+      if (state.session.mode !== 'staff' || !hasPermission('admin_panel')) {
+        return showBanner('إضافة الأصناف وتعديل أرصدة المخزن متاحان لمدير النظام فقط.', 'error');
+      }
       generateAutoInventoryCode();
       const code = document.getElementById('new-inv-code')?.value.trim();
       const category = document.getElementById('new-inv-category')?.value || 'أحبار';
