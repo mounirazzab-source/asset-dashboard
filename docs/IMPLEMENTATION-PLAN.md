@@ -66,31 +66,34 @@ The implementation must not silently merge, delete, or rewrite either profile mo
 
 The intended design is organized into these modules:
 
-1. Identity, roles, permissions, and facility scope.
+1. Identity, roles, permissions, dynamic facility/department management, and facility scope.
 2. Helpdesk tickets, conversations, assignments, technical actions, and history.
 3. Central inventory, stock requests, technical review, partial issue, and stock ledger.
-4. Work orders and assignments.
+4. Branch-wide work-order coordination plus facility-scoped technical execution.
 5. Assets and asset lifecycle.
 6. System applications and per-facility outages.
-7. Notifications and durable record links.
-8. Reporting, audit trail, and synchronization.
+7. Medical devices connected to electronic systems, with facility/department ownership and network or serial connectivity details.
+8. Notifications and durable record links.
+9. Role-scoped dashboards, reporting, audit trail, and synchronization.
 
 ## 5. Approved business rules to preserve
 
 ### Roles
 
-- ADMIN — system administrator.
-- FACILITY_MANAGER — facility manager.
-- TECHNICIAN — technical support engineer.
-- STOREKEEPER — central storekeeper.
-- WORK_ORDER_MANAGER — work-order manager.
-- DIGITAL_TRANSFORMATION — digital transformation officer.
+- ADMIN — system administrator: manages users, roles, permissions, facilities, departments, system-wide settings, reports, audit records, and all modules, including central stock balances.
+- IT_MANAGER (account currently identified as fatma) — IT/support manager: manages the technical support team, distributes technical assignments, follows engineers' work, monitors delays and performance, and reviews completion. This is a management role, not an ordinary technician role. The proposed removal of inventory_manage from this account is documented but has NOT been executed or approved for execution.
+- FACILITY_MANAGER — facility manager: one account may cover multiple explicitly assigned facilities and switch between them; all access remains limited to those facilities.
+- TECHNICIAN — technical support engineer: performs technical work only within assigned facilities; assignments can be added or changed by an authorized administrator and must be audited.
+- STOREKEEPER — central storekeeper: manages the central store and stock issues; can view actual stock balances; is not tied to a facility.
+- WORK_ORDER_MANAGER — work-order coordinator who receives work orders from authorized requesters across the branch, organizes and prioritizes them, assigns the responsible technician/team, and follows progress to completion. This person also performs technical support work within their own assigned facilities. Branch-wide work-order coordination is separate from facility-scoped technical execution.
+- DIGITAL_TRANSFORMATION — digital transformation officer: manages/follows electronic applications and systems, documents and follows per-facility outages, monitors digital-transformation indicators and projects, and follows electronic integration of medical devices. No inventory-balance access.
 
 ### Facility scope
 
-- Facility manager: exactly one assigned facility.
-- Technician: one or more assigned facilities.
+- Facility manager: one account may be assigned multiple facilities; the user can switch the active facility within that assigned set. Every read/write must still be enforced against the assigned facility set in the database.
+- Technician: one or more assigned facilities; assignments may be added or changed by an authorized administrator, with an audit trail.
 - No implicit fallback to the first facility or a hard-coded facility ID.
+- Adding a facility must not automatically assign it to a user; assignments are explicit.
 - Database policies must enforce facility scope; front-end filtering is not a security boundary.
 
 ### Tickets
@@ -219,10 +222,80 @@ No implementation change proceeds without a separate review and explicit approva
 | Merge to `main` | Separate explicit approval |
 | Production deployment | Separate explicit approval |
 
-## 10. Current status
+## 12. Current status
 
 - This document is an implementation plan, not an implementation.
 - The baseline inspection was read-only.
 - No application code has been changed by the plan.
 - No Supabase schema, RLS, Auth users, records, or permissions have been changed.
 - No merge or deployment has been performed.
+
+## 11. Role and workflow decisions confirmed during requirements review
+
+### IT/support management and work-order coordination
+
+- The IT/support manager is responsible for the technical support team: distributing technical assignments, monitoring assigned work, following delays, reviewing completion, and monitoring team performance.
+- The work-order manager receives work orders from authorized people across the branch, coordinates and prioritizes them, assigns technicians/teams, and follows each order through completion.
+- The work-order manager is also a technical support engineer and may personally perform technical work only within their explicitly assigned facilities.
+- These are distinct responsibilities: branch-wide work-order coordination versus technical-team management and facility-scoped execution. Do not collapse them into one permission.
+
+### Facility manager and facility administration
+
+- A facility manager uses one account for all facilities explicitly assigned to that account and can switch the active facility in the application.
+- The selected facility is a user-interface context only; database authorization must independently verify membership in the user's assigned facility set for every operation.
+- Authorized administrators can add facilities, edit facility details, archive facilities, manage departments, and explicitly assign support staff and facility managers.
+- New facilities are not automatically assigned to existing users.
+- Facility and assignment changes must be recorded in the audit trail.
+
+### Central inventory and last-stock-entry notice
+
+- Actual stock balances remain visible only to ADMIN and STOREKEEPER.
+- The “last stock entry” notice and its details (including who recorded it and when) must be visible only to ADMIN. It must not be exposed to other roles through UI, queries, views, reports, APIs, or direct database access.
+- The previously identified inventory_manage permission on fatma is a proposed removal only. No permission has been removed.
+
+### Medical devices connected to electronic systems
+
+Create a dedicated module for medical devices connected to facility electronic systems. Each device record should support:
+
+- Device name, category/specialty (for example laboratory or radiology), facility, department, manufacturer, model, serial number, operational status, and notes.
+- Connected system/interface where applicable (for example HIS, LIS, RIS, or PACS).
+- Connection type: network or serial.
+- For network connections: IP address and port where applicable.
+- For serial connections: relevant interface parameters such as COM port and baud rate where applicable.
+- Created/updated timestamps and the identity of the staff member who recorded or changed the data.
+- Change history, particularly for facility, department, IP address, connection type, and device status.
+
+Data-entry and access rules:
+
+- The support engineer assigned to a facility records and updates devices for that facility only.
+- The IT/support manager monitors registration completeness across facilities.
+- ADMIN and the designated IT/systems management role can view branch-wide device reports.
+- Link device records to related tickets and work orders so a fault can be traced from the device record.
+- Include device counts and useful breakdowns in the main dashboard, such as facility, department, device type, network versus serial connection, incomplete records, and reported stopped devices.
+- Support adding new facilities and departments through the application; device forms and reports must use the live facility/department records rather than hard-coded lists.
+- A new facility must be explicitly assigned to relevant support staff before they can register its devices.
+- Active network probing (for example ping or port tests) is a later, separately reviewed capability; storing connection details does not imply permission to probe devices.
+
+### Versioning and application attribution
+
+- Display the current application version in the interface using a consistent semantic version format (MAJOR.MINOR.PATCH).
+- Preserve and inspect the existing version before choosing the next version; do not reset to v1.0.0 without evidence.
+- Keep the version value in one maintainable source of truth and document release changes.
+- Display the attribution text: “Design by Mounir Sayed”.
+
+### Dashboard and reports
+
+- Add medical-device summary indicators to the main dashboard.
+- Provide facility, department, device category, connection type, status, and incomplete-data reports.
+- Provide export options such as Excel/PDF subject to role authorization.
+- Dashboard cards and reports must apply the same data-scope and confidentiality rules as the underlying records.
+
+### Requirements still needing detailed specification
+
+- Exact fields and controlled vocabularies for facility types, departments, medical device categories, system interfaces, and serial connection parameters.
+- Whether the IT/support manager and the system administrator are represented as distinct roles in the final role catalog and the exact permission identifiers for each.
+- Detailed lifecycle rules for device decommissioning, replacement, relocation, and duplicate serial numbers.
+- Any active network diagnostic capability, which remains out of scope until separately specified and approved.
+
+- This update records requirements and design decisions only; it does not implement them.
+- No account, permission, facility assignment, database schema, RLS policy, application code, or production data was changed by this documentation update.
