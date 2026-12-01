@@ -3015,6 +3015,7 @@
       const reason=document.getElementById('adjustment-reason')?.value.trim();
       if(!item || !reason) return showBanner('اختر الصنف واكتب سبب طلب التعديل.','error');
       const current={}, proposed={};
+      let invalidNumeric = false;
       const fields=[
         ['name','adjustment-new-name','text'],
         ['brand','adjustment-new-brand','text'],
@@ -3026,12 +3027,13 @@
         const raw=document.getElementById(id)?.value;
         if(raw===undefined || raw===null || String(raw).trim()==='') return;
         const next=type==='number'?Number(raw):String(raw).trim();
-        if(type==='number' && (!Number.isFinite(next)||next<0)) throw new Error('القيم الرقمية يجب أن تكون صفرًا أو أكبر.');
+        if(type==='number' && (!Number.isFinite(next)||next<0)) { invalidNumeric = true; return; }
         if(String(next)!==String(item[key]??(key==='minQty'?3:''))){
           if (Object.prototype.hasOwnProperty.call(item,key)) current[key]=item[key];
           proposed[key]=next;
         }
       });
+      if(invalidNumeric) return showBanner('القيم الرقمية يجب أن تكون صفرًا أو أكبر.','error');
       if(!Object.keys(proposed).length) return showBanner('لم تدخل أي قيمة مختلفة عن البيانات الحالية.','error');
       const button=event.submitter; if(button) button.disabled=true;
       try {
@@ -3092,7 +3094,8 @@
       const status={pending:'بانتظار قرار المدير',approved:'تمت الموافقة',rejected:'مرفوض'}[x.status]||x.status;
       const changes=Object.entries(x.proposed_values||{}).map(([k,v])=>{
         const labels={name:'الاسم',brand:'الماركة',category:'الفئة',qty:'الرصيد',minQty:'حد إعادة الطلب'};
-        return '<span class="inline-block rounded-lg bg-white border px-2 py-1">'+(labels[k]||k)+': <b>'+escapeEquipmentHtml(v)+'</b></span>';
+        const oldValue=Object.prototype.hasOwnProperty.call(x.current_values||{},k)?x.current_values[k]:'غير مسجل';
+        return '<span class="inline-block rounded-lg bg-white border px-2 py-1">'+(labels[k]||k)+': <span class="text-slate-500">'+escapeEquipmentHtml(oldValue)+'</span> ← <b>'+escapeEquipmentHtml(v)+'</b></span>';
       }).join(' ');
       const actions=withActions&&x.status==='pending'
         ? '<div class="flex gap-2 mt-2"><button type="button" onclick="reviewInventoryAdjustment(\''+x.id+'\',\'approve\')" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-white font-bold">موافقة وتطبيق</button><button type="button" onclick="reviewInventoryAdjustment(\''+x.id+'\',\'reject\')" class="rounded-lg bg-rose-700 px-3 py-1.5 text-white font-bold">رفض</button></div>'
