@@ -635,6 +635,43 @@
             </div>
           </form>
 
+          <div id="inventory-receipt-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
+            <div class="font-extrabold text-emerald-950">إضافة وارد للمخزون (زيادة رصيد موثقة)</div>
+            <form id="inventory-receipt-form" onsubmit="submitInventoryReceipt(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <select id="receipt-item-code" required class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">اختر الصنف</option></select>
+              <input id="receipt-qty" type="number" min="0.01" step="0.01" required placeholder="الكمية الواردة" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="receipt-reference" type="text" maxlength="120" placeholder="رقم إذن الإضافة / الفاتورة" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="receipt-notes" type="text" maxlength="500" placeholder="ملاحظات" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <button type="submit" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white">تسجيل الوارد وزيادة الرصيد</button>
+            </form>
+            <p class="text-[11px] text-emerald-900">تُسجل كل إضافة كحركة وارد، ولا تُعامل كتعديل يدوي على الرصيد.</p>
+          </div>
+
+          <div id="inventory-adjustment-box" class="hidden rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
+            <div class="font-extrabold text-amber-950">طلب تعديل بيانات أو رصيد صنف موجود</div>
+            <form id="inventory-adjustment-form" onsubmit="submitInventoryAdjustmentRequest(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <select id="adjustment-item-code" required onchange="fillInventoryAdjustmentCurrentValues()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">اختر الصنف</option></select>
+              <input id="adjustment-new-name" type="text" maxlength="160" placeholder="اسم جديد (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="adjustment-new-brand" type="text" maxlength="100" placeholder="ماركة جديدة (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <select id="adjustment-new-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">الفئة دون تغيير</option><option>أحبار</option><option>أجهزة</option><option>شبكات</option><option>قطع غيار</option></select>
+              <input id="adjustment-new-qty" type="number" min="0" step="0.01" placeholder="الرصيد المقترح (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="adjustment-new-minqty" type="number" min="0" step="0.01" placeholder="حد إعادة الطلب (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="adjustment-reason" type="text" required maxlength="500" placeholder="سبب طلب التعديل" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs lg:col-span-2" />
+              <button type="submit" class="rounded-xl bg-amber-700 px-4 py-2 text-xs font-extrabold text-white">إرسال طلب التعديل للمدير</button>
+            </form>
+            <p class="text-[11px] text-amber-900">لن تتغير البيانات أو الأرصدة إلا بعد موافقة مدير النظام.</p>
+          </div>
+
+          <div id="inventory-adjustment-review-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+            <div class="font-extrabold text-indigo-950">طلبات تعديل المخزن — مراجعة مدير النظام</div>
+            <div id="inventory-adjustment-review-list" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div id="inventory-adjustment-history-box" class="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+            <div class="font-extrabold text-slate-900">سجل طلبات تعديل المخزن</div>
+            <div id="inventory-adjustment-history-list" class="space-y-2 text-xs"></div>
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-right text-xs border-collapse">
               <thead>
@@ -1744,18 +1781,22 @@
         });
       }
 
-      // المخزن يظل ظاهرًا لأمين المخزن للعرض والصرف، لكن التعديل اليدوي للأرصدة والأصناف لمدير النظام فقط.
-      const canManageInventory = state.session.mode === 'staff' && hasPermission('admin_panel');
+      // أمين المخزن يدير التشغيل اليومي: إضافة أصناف جديدة والوارد والصرف.
+      // تعديل الصنف الموجود يتم بطلب اعتماد من مدير النظام فقط.
+      const canOperateInventory = state.session.mode === 'staff' &&
+        state.session.role === 'storekeeper' && hasPermission('inventory_manage');
       const invForm = document.querySelector('[data-tab-panel="inventory"] form');
       if (invForm) {
         invForm.querySelectorAll('input, select, button').forEach((ctrl) => {
-          if (ctrl.id === 'new-inv-code') {
-            ctrl.disabled = true;
-          } else {
-            ctrl.disabled = !canManageInventory;
-          }
+          ctrl.disabled = !canOperateInventory;
         });
+        const codeInput = document.getElementById('new-inv-code');
+        if (codeInput) codeInput.disabled = true;
       }
+      document.getElementById('inventory-receipt-box')?.classList.toggle('hidden', !canOperateInventory);
+      document.getElementById('inventory-adjustment-box')?.classList.toggle('hidden', !canOperateInventory);
+      document.getElementById('inventory-adjustment-review-box')?.classList.toggle('hidden',
+        !(state.session.mode === 'staff' && hasPermission('admin_panel')));
 
       populateTicketDepartments();
       onAssetFilterFacilityChanged();
@@ -2758,8 +2799,8 @@
 
     function addInventoryItem(event) {
       event.preventDefault();
-      if (state.session.mode !== 'staff' || !hasPermission('admin_panel')) {
-        return showBanner('إضافة الأصناف وتعديل أرصدة المخزن متاحان لمدير النظام فقط.', 'error');
+      if (state.session.mode !== 'staff' || state.session.role !== 'storekeeper' || !hasPermission('inventory_manage')) {
+        return showBanner('إضافة الأصناف الجديدة متاحة لأمين المخزن فقط.', 'error');
       }
       generateAutoInventoryCode();
       const code = document.getElementById('new-inv-code')?.value.trim();
@@ -2784,29 +2825,30 @@
     function renderInventory() {
       const tbody = document.getElementById('inventory-table-body');
       if (!tbody) return;
+      const isStorekeeper = state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
       tbody.innerHTML = state.inventory.length
         ? state.inventory
             .map((item) => {
-              const lowStock = item.qty <= (item.minQty ?? 3);
+              const lowStock = Number(item.qty) <= Number(item.minQty ?? 3);
               return `
                 <tr class="hover:bg-slate-50">
-                  <td class="p-3 font-mono font-bold text-teal-900">${item.code}</td>
-                  <td class="p-3">${item.category}</td>
-                  <td class="p-3 font-bold">${item.name}</td>
-                  <td class="p-3">${item.brand}</td>
-                  <td class="p-3 font-extrabold">${item.qty}</td>
+                  <td class="p-3 font-mono font-bold text-teal-900">${escapeEquipmentHtml(item.code)}</td>
+                  <td class="p-3">${escapeEquipmentHtml(item.category)}</td>
+                  <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
+                  <td class="p-3">${escapeEquipmentHtml(item.brand)}</td>
+                  <td class="p-3 font-extrabold">${Number(item.qty)||0}</td>
                   <td class="p-3">
                     <span class="px-2.5 py-0.5 rounded-full font-bold ${
                       lowStock ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'
-                    }">
-                      ${lowStock ? 'رصيد منخفض' : 'متاح'}
-                    </span>
+                    }">${lowStock ? 'رصيد منخفض' : 'متاح'}</span>
                   </td>
                 </tr>
               `;
             })
             .join('')
         : '<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد أصناف في المخزن.</td></tr>';
+      populateInventoryWorkflowItemOptions();
+      loadInventoryWorkflowPanels();
     }
 
     function renderAppsAndOutages() {
@@ -2857,6 +2899,167 @@
               .join('')
           : '<div class="text-xs text-slate-400 text-center py-4">لا توجد سجلات توقف.</div>';
       }
+    }
+
+    // =========================================================
+    // 6.9) وارد المخزن وطلبات تعديل الأصناف بموافقة المدير
+    // =========================================================
+    function isInventoryStorekeeper() {
+      return state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
+    }
+    function isInventoryAdmin() {
+      return state.session.mode === 'staff' && hasPermission('admin_panel');
+    }
+    function populateInventoryWorkflowItemOptions() {
+      ['receipt-item-code','adjustment-item-code'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const previous = el.value;
+        el.innerHTML = '<option value="">اختر الصنف</option>' + (state.inventory||[]).map(item =>
+          '<option value="' + escapeEquipmentHtml(item.code) + '">' +
+          escapeEquipmentHtml(item.code + ' — ' + item.name + ' (الرصيد: ' + (Number(item.qty)||0) + ')') +
+          '</option>').join('');
+        if ((state.inventory||[]).some(item => item.code === previous)) el.value = previous;
+      });
+    }
+    function fillInventoryAdjustmentCurrentValues() {
+      const code = document.getElementById('adjustment-item-code')?.value;
+      const item = (state.inventory||[]).find(x => x.code === code);
+      ['adjustment-new-name','adjustment-new-brand','adjustment-new-qty','adjustment-new-minqty'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      const category = document.getElementById('adjustment-new-category');
+      if (category) category.value = '';
+      if (item) {
+        const reason = document.getElementById('adjustment-reason');
+        if (reason) reason.placeholder = 'الصنف الحالي: ' + item.name + ' — الرصيد: ' + item.qty;
+      }
+    }
+    async function refreshInventoryItemFromCloud(code) {
+      const db = window.SB?.db;
+      if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز.');
+      const {data,error}=await db.from('hd_records').select('data').eq('collection','inventory').eq('id',code).single();
+      if(error) throw error;
+      const item=data.data, idx=state.inventory.findIndex(x=>x.code===code);
+      if(idx>=0) state.inventory[idx]=item; else state.inventory.push(item);
+      if(window.SB?.snap?.inventory) window.SB.snap.inventory.set(String(code),JSON.stringify(item));
+      renderInventory(); renderReports(); renderDashboard();
+    }
+    async function submitInventoryReceipt(event) {
+      event.preventDefault();
+      if (!isInventoryStorekeeper()) return showBanner('تسجيل الوارد متاح لأمين المخزن فقط.','error');
+      const code=document.getElementById('receipt-item-code')?.value;
+      const qty=Number(document.getElementById('receipt-qty')?.value);
+      if(!code || !Number.isFinite(qty) || qty<=0) return showBanner('اختر الصنف وأدخل كمية وارد صحيحة.','error');
+      const button=event.submitter; if(button) button.disabled=true;
+      try {
+        const key='RCV-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);
+        const {data,error}=await window.SB.db.rpc('receive_inventory_stock',{
+          p_item_id:code,p_quantity:qty,
+          p_reference_number:document.getElementById('receipt-reference')?.value.trim()||null,
+          p_notes:document.getElementById('receipt-notes')?.value.trim()||null,
+          p_idempotency_key:key
+        });
+        if(error) throw error;
+        await refreshInventoryItemFromCloud(code);
+        document.getElementById('inventory-receipt-form')?.reset();
+        showBanner(data?.replayed?'تم التعرف على حركة الوارد السابقة دون تكرار.':'تم تسجيل الوارد وزيادة رصيد الصنف بنجاح.');
+        recordProgramActivity('تسجيل وارد مخزن للصنف '+code+' بكمية '+qty);
+      } catch(e) {
+        showBanner('تعذر تسجيل الوارد: '+(e.message||e),'error');
+      } finally { if(button) button.disabled=false; }
+    }
+    async function submitInventoryAdjustmentRequest(event) {
+      event.preventDefault();
+      if(!isInventoryStorekeeper()) return showBanner('إرسال طلبات التعديل متاح لأمين المخزن فقط.','error');
+      const code=document.getElementById('adjustment-item-code')?.value;
+      const item=(state.inventory||[]).find(x=>x.code===code);
+      const reason=document.getElementById('adjustment-reason')?.value.trim();
+      if(!item || !reason) return showBanner('اختر الصنف واكتب سبب طلب التعديل.','error');
+      const current={}, proposed={};
+      const fields=[
+        ['name','adjustment-new-name','text'],
+        ['brand','adjustment-new-brand','text'],
+        ['category','adjustment-new-category','text'],
+        ['qty','adjustment-new-qty','number'],
+        ['minQty','adjustment-new-minqty','number']
+      ];
+      fields.forEach(([key,id,type])=>{
+        const raw=document.getElementById(id)?.value;
+        if(raw===undefined || raw===null || String(raw).trim()==='') return;
+        const next=type==='number'?Number(raw):String(raw).trim();
+        if(type==='number' && (!Number.isFinite(next)||next<0)) throw new Error('القيم الرقمية يجب أن تكون صفرًا أو أكبر.');
+        if(String(next)!==String(item[key]??(key==='minQty'?3:''))){
+          current[key]=item[key]??(key==='minQty'?3:null);
+          proposed[key]=next;
+        }
+      });
+      if(!Object.keys(proposed).length) return showBanner('لم تدخل أي قيمة مختلفة عن البيانات الحالية.','error');
+      const button=event.submitter; if(button) button.disabled=true;
+      try {
+        const {error}=await window.SB.db.from('inventory_adjustment_requests').insert({
+          item_id:code,item_code:code,item_name:item.name,current_values:current,
+          proposed_values:proposed,reason,requested_by:state.session.userId
+        });
+        if(error) throw error;
+        document.getElementById('inventory-adjustment-form')?.reset();
+        await loadInventoryWorkflowPanels(true);
+        showBanner('تم إرسال طلب التعديل إلى مدير النظام، ولم تتغير بيانات الصنف بعد.');
+        recordProgramActivity('إرسال طلب تعديل مخزن للصنف '+code);
+      } catch(e) {
+        showBanner('تعذر إرسال طلب التعديل: '+(e.message||e),'error');
+      } finally { if(button) button.disabled=false; }
+    }
+    async function reviewInventoryAdjustment(requestId,decision) {
+      if(!isInventoryAdmin()) return showBanner('مراجعة طلبات التعديل متاحة لمدير النظام فقط.','error');
+      const note=prompt(decision==='approve'?'ملاحظة الموافقة (اختياري):':'سبب الرفض:')||'';
+      if(decision==='reject'&&!note.trim()) return showBanner('اكتب سبب الرفض قبل تسجيل القرار.','error');
+      try {
+        const {data,error}=await window.SB.db.rpc('review_inventory_adjustment_request',{
+          p_request_id:requestId,p_decision:decision,p_review_note:note
+        });
+        if(error) throw error;
+        const row=window.__inventoryAdjustmentCache?.find(x=>x.id===requestId);
+        if(decision==='approve'&&row) await refreshInventoryItemFromCloud(row.item_id);
+        await loadInventoryWorkflowPanels(true);
+        showBanner(decision==='approve'?'تمت الموافقة وتطبيق التعديل وتسجيل حركة المراجعة.':'تم رفض طلب التعديل وتسجيل السبب.');
+        recordProgramActivity((decision==='approve'?'الموافقة على':'رفض')+' طلب تعديل مخزن '+requestId);
+      } catch(e) { showBanner('تعذر مراجعة الطلب: '+(e.message||e),'error'); }
+    }
+    async function loadInventoryWorkflowPanels(force) {
+      const db=window.SB?.db;
+      if(!db || state.session.mode!=='staff') return;
+      if(window.__inventoryWorkflowLoading && !force) return;
+      window.__inventoryWorkflowLoading=true;
+      try {
+        const {data,error}=await db.from('inventory_adjustment_requests').select('*').order('requested_at',{ascending:false}).limit(100);
+        if(error) throw error;
+        window.__inventoryAdjustmentCache=data||[];
+        const pending=(data||[]).filter(x=>x.status==='pending');
+        const review=document.getElementById('inventory-adjustment-review-list');
+        if(review) review.innerHTML=isInventoryAdmin()
+          ? (pending.length?pending.map(x=>renderInventoryAdjustmentRequestCard(x,true)).join(''):'<div class="text-slate-500">لا توجد طلبات تعديل معلقة.</div>')
+          : '';
+        const history=document.getElementById('inventory-adjustment-history-list');
+        if(history) history.innerHTML=(data||[]).length
+          ? data.map(x=>renderInventoryAdjustmentRequestCard(x,false)).join('')
+          : '<div class="text-slate-500">لا توجد طلبات تعديل مسجلة حتى الآن.</div>';
+      } catch(e) {
+        console.error('inventory workflow load:',e);
+        const history=document.getElementById('inventory-adjustment-history-list');
+        if(history) history.textContent='تعذر تحميل سجل طلبات التعديل: '+(e.message||e);
+      } finally { window.__inventoryWorkflowLoading=false; }
+    }
+    function renderInventoryAdjustmentRequestCard(x,withActions) {
+      const status={pending:'بانتظار قرار المدير',approved:'تمت الموافقة',rejected:'مرفوض'}[x.status]||x.status;
+      const changes=Object.entries(x.proposed_values||{}).map(([k,v])=>{
+        const labels={name:'الاسم',brand:'الماركة',category:'الفئة',qty:'الرصيد',minQty:'حد إعادة الطلب'};
+        return '<span class="inline-block rounded-lg bg-white border px-2 py-1">'+(labels[k]||k)+': <b>'+escapeEquipmentHtml(v)+'</b></span>';
+      }).join(' ');
+      const actions=withActions&&x.status==='pending'
+        ? '<div class="flex gap-2 mt-2"><button type="button" onclick="reviewInventoryAdjustment(\''+x.id+'\',\'approve\')" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-white font-bold">موافقة وتطبيق</button><button type="button" onclick="reviewInventoryAdjustment(\''+x.id+'\',\'reject\')" class="rounded-lg bg-rose-700 px-3 py-1.5 text-white font-bold">رفض</button></div>'
+        : '';
+      return '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-1"><div class="flex flex-wrap justify-between gap-2"><b>'+escapeEquipmentHtml(x.item_code+' — '+x.item_name)+'</b><span class="font-bold">'+status+'</span></div><div class="text-slate-600">السبب: '+escapeEquipmentHtml(x.reason)+'</div><div class="flex flex-wrap gap-1">'+changes+'</div><div class="text-[11px] text-slate-500">تاريخ الطلب: '+escapeEquipmentHtml(x.requested_at)+' '+(x.reviewed_at?'• تاريخ القرار: '+escapeEquipmentHtml(x.reviewed_at):'')+'</div>'+(x.review_note?'<div class="text-slate-600">ملاحظة المدير: '+escapeEquipmentHtml(x.review_note)+'</div>':'')+actions+'</div>';
     }
 
     // =========================================================
