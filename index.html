@@ -2828,21 +2828,25 @@
       if (!isInventoryStorekeeper()) {
         return showBanner('إضافة الأصناف الجديدة متاحة لأمين المخزن فقط.', 'error');
       }
-      generateAutoInventoryCode();
-      const code = document.getElementById('new-inv-code')?.value.trim();
+      const codeInput = document.getElementById('new-inv-code');
+      if (!codeInput?.value.trim()) generateAutoInventoryCode();
+      const code = codeInput?.value.trim();
       const category = document.getElementById('new-inv-category')?.value || 'أحبار';
       const name = document.getElementById('new-inv-name')?.value.trim();
       const brand = document.getElementById('new-inv-brand')?.value.trim() || 'عام';
       const qty = Math.max(0, Number(document.getElementById('new-inv-qty')?.value || 0));
       if (!name || !code) return showBanner('أدخل اسم الصنف وتأكد من الكود.', 'error');
-      if (state.inventory.some((item) => item.code === code)) {
-        generateAutoInventoryCode();
-        return showBanner('الكود موجود بالفعل؛ تم توليد كود آخر، راجعه قبل الإضافة.', 'error');
-      }
       const item = { code, category, name, brand, qty, minQty: 3 };
       const button = event.submitter;
       if (button) button.disabled = true;
       try {
+        // تحقق من قاعدة البيانات نفسها بدل الاعتماد على state.inventory المحلي الذي قد يكون قديمًا.
+        const { data: existingItem, error: lookupError } = await window.SB.db
+          .from('hd_records').select('id').eq('collection', 'inventory').eq('id', code).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (existingItem) {
+          return showBanner('الكود مسجل بالفعل في قاعدة البيانات. لم يتم إنشاء صنف مكرر.', 'error');
+        }
         const { error } = await window.SB.db.rpc('create_inventory_item', {
           p_item_id: code,
           p_data: item
