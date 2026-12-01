@@ -602,7 +602,7 @@
             </div>
           </div>
 
-          <form onsubmit="addInventoryItem(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <form id="inventory-add-item-form" onsubmit="addInventoryItem(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">كود الصنف (تلقائي)</label>
               <input id="new-inv-code" type="text" readonly class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-mono font-bold text-teal-950" />
@@ -1785,8 +1785,9 @@
       // تعديل الصنف الموجود يتم بطلب اعتماد من مدير النظام فقط.
       const canOperateInventory = state.session.mode === 'staff' &&
         state.session.role === 'storekeeper' && hasPermission('inventory_manage');
-      const invForm = document.querySelector('[data-tab-panel="inventory"] form');
+      const invForm = document.getElementById('inventory-add-item-form');
       if (invForm) {
+        invForm.classList.toggle('hidden', !canOperateInventory);
         invForm.querySelectorAll('input, select, button').forEach((ctrl) => {
           ctrl.disabled = !canOperateInventory;
         });
@@ -2796,13 +2797,18 @@
         .replace(/[^a-zA-Z0-9]/g, '')
         .toUpperCase()
         .slice(0, 3) || 'GEN';
-      const seq = String(state.inventory.length + 1).padStart(3, '0');
-      codeEl.value = `${prefix}-${brandClean}-${seq}`;
+      let seqNumber = state.inventory.length + 1;
+      let candidate = '';
+      do {
+        candidate = `${prefix}-${brandClean}-${String(seqNumber).padStart(3, '0')}`;
+        seqNumber += 1;
+      } while (state.inventory.some((item) => String(item.code) === candidate));
+      codeEl.value = candidate;
     }
 
-    function addInventoryItem(event) {
+    async function addInventoryItem(event) {
       event.preventDefault();
-      if (state.session.mode !== 'staff' || state.session.role !== 'storekeeper' || !hasPermission('inventory_manage')) {
+      if (!isInventoryStorekeeper()) {
         return showBanner('إضافة الأصناف الجديدة متاحة لأمين المخزن فقط.', 'error');
       }
       generateAutoInventoryCode();
@@ -2811,18 +2817,40 @@
       const name = document.getElementById('new-inv-name')?.value.trim();
       const brand = document.getElementById('new-inv-brand')?.value.trim() || 'عام';
       const qty = Math.max(0, Number(document.getElementById('new-inv-qty')?.value || 0));
-      if (!name || !code) return;
-
-      state.inventory.push({ code, category, name, brand, qty, minQty: 3 });
-      document.getElementById('new-inv-name').value = '';
-      document.getElementById('new-inv-brand').value = '';
-      document.getElementById('new-inv-qty').value = '10';
-      generateAutoInventoryCode();
-      populateSelectOptions();
-      renderInventory();
-      renderReports();
-      recordProgramActivity(`إضافة صنف للمخزن: ${name} (${code}) برصيد ${qty}`);
-      showBanner(`تمت إضافة الصنف (${name}) بكود ${code}`);
+      if (!name || !code) return showBanner('أدخل اسم الصنف وتأكد من الكود.', 'error');
+      if (state.inventory.some((item) => item.code === code)) {
+        generateAutoInventoryCode();
+        return showBanner('الكود موجود بالفعل؛ تم توليد كود آخر، راجعه قبل الإضافة.', 'error');
+      }
+      const item = { code, category, name, brand, qty, minQty: 3 };
+      const button = event.submitter;
+      if (button) button.disabled = true;
+      try {
+        const { error } = await window.SB.db.rpc('create_inventory_item', {
+          p_item_id: code,
+          p_data: item
+        });
+        if (error) throw error;
+        state.inventory.push(item);
+        if (window.SB?.snap?.inventory) {
+          window.SB.snap.inventory.set(String(code), JSON.stringify(item));
+        }
+        document.getElementById('new-inv-name').value = '';
+        document.getElementById('new-inv-brand').value = '';
+        document.getElementById('new-inv-qty').value = '10';
+        generateAutoInventoryCode();
+        populateSelectOptions();
+        renderInventory();
+        renderReports();
+        renderDashboard();
+        recordProgramActivity('إضافة صنف للمخزن: ' + name + ' (' + code + ') برصيد افتتاحي ' + qty);
+        showBanner('تمت إضافة الصنف (' + name + ') بكود ' + code + ' وتسجيل رصيده الافتتاحي.');
+      } catch (error) {
+        console.error('create inventory item:', error);
+        showBanner('تعذر إضافة الصنف: ' + (error.message || error), 'error');
+      } finally {
+        if (button) button.disabled = false;
+      }
     }
 
     function renderInventory() {
@@ -2956,14 +2984,21 @@
       if(!code || !Number.isFinite(qty) || qty<=0) return showBanner('اختر الصنف وأدخل كمية وارد صحيحة.','error');
       const button=event.submitter; if(button) button.disabled=true;
       try {
-        const key='RCV-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);
+          window.__inventoryReceiptKeys = window.__inventoryReceiptKeys || {};
+        const reference=document.getElementById('receipt-reference')?.value.trim()||'';
+        const notes=document.getElementById('receipt-notes')?.value.trim()||'';
+        const scope=[code,qty,reference,notes].join('|');
+        const key=window.__inventoryReceiptKeys[scope] ||
+          ('RCV-'+Date.now()+'-'+Math.random().toString(36).slice(2,9));
+        window.__inventoryReceiptKeys[scope]=key;
         const {data,error}=await window.SB.db.rpc('receive_inventory_stock',{
           p_item_id:code,p_quantity:qty,
-          p_reference_number:document.getElementById('receipt-reference')?.value.trim()||null,
-          p_notes:document.getElementById('receipt-notes')?.value.trim()||null,
+          p_reference_number:reference||null,
+          p_notes:notes||null,
           p_idempotency_key:key
         });
         if(error) throw error;
+        delete window.__inventoryReceiptKeys[scope];
         await refreshInventoryItemFromCloud(code);
         document.getElementById('inventory-receipt-form')?.reset();
         showBanner(data?.replayed?'تم التعرف على حركة الوارد السابقة دون تكرار.':'تم تسجيل الوارد وزيادة رصيد الصنف بنجاح.');
