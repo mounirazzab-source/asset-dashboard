@@ -24,7 +24,7 @@
   const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
   const emailOf = (u) => `${String(u).trim().toLowerCase()}@${CFG.LOGIN_DOMAIN || 'helpdesk.local'}`;
   const gateSession = () => ({ mode: 'gate', userId: null, userName: '', phone: '', role: 'guest', roleLabel: '', facilityId: '', facilityIds: [], permissions: [] });
-  const canReadInventory = () => ['admin_panel', 'inventory_manage'].some(hasPermission);
+  const canReadInventory = () => hasPermission('admin_panel') || (state.session?.role === 'storekeeper' && hasPermission('inventory_manage'));
 
   /* ---------- مؤشر المزامنة ---------- */
   function setSync(st, detail) {
