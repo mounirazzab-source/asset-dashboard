@@ -24,7 +24,7 @@
   const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
   const emailOf = (u) => `${String(u).trim().toLowerCase()}@${CFG.LOGIN_DOMAIN || 'helpdesk.local'}`;
   const gateSession = () => ({ mode: 'gate', userId: null, userName: '', phone: '', role: 'guest', roleLabel: '', facilityId: '', facilityIds: [], permissions: [] });
-  const canReadInventory = () => ['inventory_manage', 'requests_approve', 'tickets_manage'].some(hasPermission);
+  const canReadInventory = () => ['admin_panel', 'inventory_manage'].some(hasPermission);
 
   /* ---------- مؤشر المزامنة ---------- */
   function setSync(st, detail) {
@@ -60,7 +60,6 @@
     let rows;
     if (staff) {
       rows = await fetchAll('hd_records');
-      if (!canReadInventory()) rows = rows.concat((await fetchAll('hd_public_records')).filter((r) => r.collection === 'inventory'));
     } else {
       rows = await fetchAll('hd_public_records');
     }
