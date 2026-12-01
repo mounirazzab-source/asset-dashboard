@@ -81,7 +81,7 @@
 
   /* ---------- الإرسال (فروقات فقط) ---------- */
   async function pushChanges() {
-    if (SB.busy) { SB.dirty = true; return; }
+    if (SB.busy) { SB.dirty = true; return false; }
     SB.busy = true;
     try {
       do {
@@ -122,9 +122,11 @@
       setSync(navigator.onLine ? 'error' : 'offline', e.message);
       clearTimeout(SB.retry);
       SB.retry = setTimeout(pushChanges, Math.min(60000, 4000 * 2 ** SB.fails));
+      return false;
     } finally {
       SB.busy = false;
     }
+    return true;
   }
 
   window.markCloudSyncPendingAndSync = function () {
@@ -135,7 +137,11 @@
 
   window.triggerCloudSyncNow = async function () {
     try {
-      await pushChanges();
+      const synced = await pushChanges();
+      if (!synced) {
+        showBanner('لم تكتمل المزامنة. راجع حالة الاتصال ورسالة الخطأ ثم أعد المحاولة.', 'error');
+        return;
+      }
       await loadData();
       refreshViews();
       showBanner('تمت مزامنة البيانات مع السحابة.');
