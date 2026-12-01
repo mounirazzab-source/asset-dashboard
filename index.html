@@ -1690,7 +1690,7 @@
         tickets: true,
         assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
-        inventory: state.session.mode === 'staff' && hasPermission('inventory_manage'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
         reports: state.session.mode === 'staff' && hasPermission('reports_view'),
         admin: state.session.mode === 'staff' && hasPermission('admin_panel')
       };
@@ -1725,7 +1725,7 @@
         });
       }
 
-      const canManageInventory = state.session.mode === 'staff' && hasPermission('inventory_manage');
+      const canManageInventory = state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage')));
       const invForm = document.querySelector('[data-tab-panel="inventory"] form');
       if (invForm) {
         invForm.querySelectorAll('input, select, button').forEach((ctrl) => {
@@ -1759,7 +1759,7 @@
         tickets: true,
         assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
-        inventory: state.session.mode === 'staff' && hasPermission('inventory_manage'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
         reports: state.session.mode === 'staff' && hasPermission('reports_view'),
         admin: state.session.mode === 'staff' && hasPermission('admin_panel')
       };
@@ -1882,6 +1882,13 @@
         return;
       }
 
+      const supplyItemName = document.getElementById('tkt-supply-item')?.value.trim() || '';
+      const supplyQty = Number(document.getElementById('tkt-supply-qty')?.value || 1);
+      if (track === 'new_device_req' && (!supplyItemName || !Number.isInteger(supplyQty) || supplyQty < 1)) {
+        showBanner('يرجى تحديد اسم الجهاز والكمية المطلوبة بشكل صحيح.', 'error');
+        return;
+      }
+
       const nowStr = getCurrentFormattedDateTime();
       const newId = `TKT-${new Date().getFullYear()}-${newRecordSuffix()}`;
 
@@ -1932,9 +1939,12 @@
         facilityId,
         departmentId,
         assetBarcode: document.getElementById('tkt-barcode-lookup')?.value.trim() || '',
-        itemId: document.getElementById('tkt-supply-item')?.value.trim() || '',
-        itemName: document.getElementById('tkt-supply-item')?.value.trim() || '',
-        qty: Number(document.getElementById('tkt-supply-qty')?.value || 1),
+        itemId: supplyItemName || document.getElementById('tkt-supply-item')?.value.trim() || '',
+        itemName: supplyItemName || document.getElementById('tkt-supply-item')?.value.trim() || '',
+        qty: supplyQty,
+        requestStatus: track === 'new_device_req' ? 'pending' : undefined,
+        requestedItemName: track === 'new_device_req' ? supplyItemName : undefined,
+        fulfilledQty: track === 'new_device_req' ? 0 : undefined,
         appInfo,
         outageId: linkedOutageId,
         priority: document.getElementById('tkt-priority')?.value || 'عادي',
@@ -2175,7 +2185,8 @@
 
       const filtered = state.tickets.filter((t) => {
         if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
-        if (state.session.mode === 'staff' && state.session.role !== 'admin' && !state.session.facilityIds.includes(t.facilityId)) return false;
+        if (state.session.mode === 'staff' && state.session.role === 'storekeeper' && t.track !== 'new_device_req') return false;
+        if (state.session.mode === 'staff' && !hasPermission('admin_panel') && state.session.role !== 'storekeeper' && !state.session.facilityIds.includes(t.facilityId)) return false;
         if (trackFilter !== 'all' && t.track !== trackFilter) return false;
         const isClosed = t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم');
         if (statusFilter === 'open' && isClosed) return false;
@@ -2229,7 +2240,7 @@
                     : ''
                 }
                 ${
-                  t.track !== 'app_issue' && !isClosed && hasPermission('tickets_manage')
+                  t.track !== 'app_issue' && t.track !== 'new_device_req' && !isClosed && hasPermission('tickets_manage')
                     ? `<button type="button" onclick="closeNormalTicket('${t.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">إغلاق البلاغ</button>`
                     : ''
                 }
