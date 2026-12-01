@@ -2252,6 +2252,157 @@
         .join('');
     }
 
+
+    function escapeEquipmentHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+      });
+    }
+
+    function renderEquipmentRequestWorkflowPanel(t) {
+      const requested = Math.max(0, Number(t.qty || 1));
+      const approved = Math.max(0, Number(t.approvedQty || 0));
+      const fulfilled = Math.max(0, Number(t.fulfilledQty || 0));
+      const remaining = Math.max(0, approved - fulfilled);
+      const status = t.requestStatus || 'pending';
+      const labels = {
+        pending: 'بانتظار الموافقة الفنية',
+        approved: 'معتمد — بانتظار الصرف',
+        partially_fulfilled: 'تم الصرف جزئيًا',
+        fulfilled: 'تم الصرف بالكامل',
+        rejected: 'مرفوض'
+      };
+      const canApprove = hasPermission('requests_approve') &&
+        (hasPermission('admin_panel') || state.session.facilityIds.includes(t.facilityId)) &&
+        !['approved', 'partially_fulfilled', 'fulfilled', 'rejected'].includes(status);
+      const canIssue = state.session.mode === 'staff' &&
+        (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))) &&
+        ['approved', 'partially_fulfilled'].includes(status) && remaining > 0;
+      const stockOptions = (state.inventory || []).map(function (item) {
+        const code = escapeEquipmentHtml(item.code);
+        const name = escapeEquipmentHtml(item.name);
+        const qty = Number(item.qty || 0);
+        return '<option value="' + code + '"' + (t.itemId === item.code ? ' selected' : '') + '>' +
+          code + ' — ' + name + ' (المتاح: ' + qty + ')</option>';
+      }).join('');
+      const requestedName = escapeEquipmentHtml(t.requestedItemName || t.itemName || t.itemId || 'غير محدد');
+      const ticketId = escapeEquipmentHtml(t.id);
+      let html = '<section class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-3">';
+      html += '<div class="flex flex-wrap items-center justify-between gap-2"><div class="font-extrabold text-indigo-950">دورة طلب الاحتياج</div>';
+      html += '<span class="px-2.5 py-1 rounded-full bg-white border border-indigo-200 text-xs font-bold">' +
+        escapeEquipmentHtml(labels[status] || status) + '</span></div>';
+      html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">';
+      html += '<div class="rounded-lg bg-white p-2 border border-slate-200"><div class="text-slate-500">الصنف المطلوب</div><b>' + requestedName + '</b></div>';
+      html += '<div class="rounded-lg bg-white p-2 border border-slate-200"><div class="text-slate-500">الكمية المطلوبة</div><b>' + requested + '</b></div>';
+      html += '<div class="rounded-lg bg-white p-2 border border-slate-200"><div class="text-slate-500">الكمية المعتمدة</div><b>' + approved + '</b></div>';
+      html += '<div class="rounded-lg bg-white p-2 border border-slate-200"><div class="text-slate-500">تم صرفه / المتبقي</div><b>' + fulfilled + ' / ' + remaining + '</b></div></div>';
+
+      if (canApprove) {
+        html += '<form onsubmit="submitEquipmentApproval(event, \'' + ticketId + '\')" class="rounded-lg bg-white border border-indigo-200 p-3 space-y-2">';
+        html += '<div class="font-bold text-sm text-indigo-950">الموافقة الفنية</div>';
+        html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">';
+        html += '<label class="text-xs font-semibold">الكمية المعتمدة<input id="approve-qty-' + ticketId + '" type="number" min="1" max="' + requested + '" step="1" value="' + requested + '" required class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"></label>';
+        html += '<label class="text-xs font-semibold">ملاحظات الاعتماد<input id="approve-notes-' + ticketId + '" type="text" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="اختياري"></label></div>';
+        html += '<button type="submit" class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-xs font-bold">اعتماد الكمية فنيًا</button></form>';
+      }
+
+      if (canIssue) {
+        html += '<form onsubmit="submitEquipmentIssue(event, \'' + ticketId + '\')" class="rounded-lg bg-white border border-emerald-200 p-3 space-y-2">';
+        html += '<div class="font-bold text-sm text-emerald-950">صرف من المخزن الرئيسي</div>';
+        html += '<label class="block text-xs font-semibold">مطابقة الصنف مع كتالوج المخزن<select id="issue-item-' + ticketId + '" required class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm bg-white"><option value="">اختر الصنف المطابق</option>' + stockOptions + '</select></label>';
+        if (!stockOptions) html += '<p class="text-xs text-rose-700">لا توجد أصناف مخزون ظاهرة لهذا الحساب.</p>';
+        html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">';
+        html += '<label class="text-xs font-semibold">كمية الصرف (المتبقي المعتمد: ' + remaining + ')<input id="issue-qty-' + ticketId + '" type="number" min="1" max="' + remaining + '" step="1" value="' + remaining + '" required class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"></label>';
+        html += '<label class="text-xs font-semibold">اسم المستلم<input id="issue-recipient-' + ticketId + '" type="text" maxlength="160" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="اسم المستلم"></label></div>';
+        html += '<label class="block text-xs font-semibold">ملاحظات الصرف<input id="issue-notes-' + ticketId + '" type="text" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="اختياري"></label>';
+        html += '<button type="submit" ' + (stockOptions ? '' : 'disabled') + ' class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold disabled:opacity-50">تأكيد الصرف وتحديث الرصيد</button>';
+        html += '<p class="text-[11px] text-slate-500">يتم خصم الكمية المصروفة فقط، ويمكن تكرار الصرف حتى استكمال الكمية المعتمدة.</p></form>';
+      }
+      html += '</section>';
+      return html;
+    }
+
+    async function refreshEquipmentRequestFromCloud(ticketId) {
+      const db = window.SB && window.SB.db;
+      if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز.');
+      const result = await db.from('hd_records').select('data')
+        .eq('collection', 'tickets').eq('id', ticketId).single();
+      if (result.error) throw result.error;
+      const latest = result.data.data;
+      const index = state.tickets.findIndex(function (item) { return item.id === ticketId; });
+      if (index >= 0) state.tickets[index] = latest;
+      if (window.SB && window.SB.snap && window.SB.snap.tickets) {
+        window.SB.snap.tickets.set(ticketId, JSON.stringify(latest));
+      }
+      renderTicketsList();
+      openTicketDetailsModal(ticketId);
+    }
+
+    async function submitEquipmentApproval(event, ticketId) {
+      event.preventDefault();
+      if (!hasPermission('requests_approve')) return showBanner('ليست لديك صلاحية الموافقة الفنية.', 'error');
+      const quantity = Number(document.getElementById('approve-qty-' + ticketId).value);
+      const notes = document.getElementById('approve-notes-' + ticketId).value.trim();
+      const button = event.submitter;
+      if (!Number.isInteger(quantity) || quantity < 1) return showBanner('أدخل كمية اعتماد صحيحة.', 'error');
+      if (button) button.disabled = true;
+      try {
+        const result = await window.SB.db.rpc('approve_equipment_request', {
+          p_request_id: ticketId,
+          p_approved_quantity: quantity,
+          p_notes: notes
+        });
+        if (result.error) throw result.error;
+        await refreshEquipmentRequestFromCloud(ticketId);
+        showBanner('تم اعتماد طلب الاحتياج فنيًا بنجاح.');
+        recordProgramActivity('اعتماد فني لطلب الاحتياج #' + ticketId);
+      } catch (error) {
+        console.error('approve equipment request:', error);
+        showBanner('تعذر اعتماد الطلب: ' + (error.message || error), 'error');
+        if (button) button.disabled = false;
+      }
+    }
+
+    async function submitEquipmentIssue(event, ticketId) {
+      event.preventDefault();
+      const stockItemId = document.getElementById('issue-item-' + ticketId).value;
+      const quantity = Number(document.getElementById('issue-qty-' + ticketId).value);
+      const recipient = document.getElementById('issue-recipient-' + ticketId).value.trim();
+      const notes = document.getElementById('issue-notes-' + ticketId).value.trim();
+      const button = event.submitter;
+      if (!stockItemId) return showBanner('اختر الصنف المطابق من المخزن.', 'error');
+      if (!Number.isInteger(quantity) || quantity < 1) return showBanner('أدخل كمية صرف صحيحة.', 'error');
+      if (!window.SB || !window.SB.db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+
+      window.__equipmentIssueKeys = window.__equipmentIssueKeys || {};
+      const scope = [ticketId, stockItemId, quantity].join('|');
+      const key = window.__equipmentIssueKeys[scope] ||
+        ('ISS-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
+      window.__equipmentIssueKeys[scope] = key;
+      if (button) button.disabled = true;
+      try {
+        const result = await window.SB.db.rpc('disburse_equipment_request', {
+          p_request_id: ticketId,
+          p_stock_item_id: stockItemId,
+          p_quantity: quantity,
+          p_idempotency_key: key,
+          p_recipient_name: recipient,
+          p_notes: notes
+        });
+        if (result.error) throw result.error;
+        delete window.__equipmentIssueKeys[scope];
+        await refreshEquipmentRequestFromCloud(ticketId);
+        showBanner(result.data && result.data.replayed
+          ? 'تم التحقق من عملية الصرف السابقة دون خصم مكرر.'
+          : 'تم الصرف وتحديث رصيد المخزن بنجاح.');
+        recordProgramActivity('صرف ' + quantity + ' من طلب الاحتياج #' + ticketId);
+      } catch (error) {
+        console.error('disburse equipment request:', error);
+        showBanner('تعذر تنفيذ الصرف: ' + (error.message || error) + ' — أعد المحاولة بنفس الصنف والكمية.', 'error');
+        if (button) button.disabled = false;
+      }
+    }
+
     function openTicketDetailsModal(ticketId) {
       const t = state.tickets.find((x) => x.id === ticketId);
       if (!t) return;
@@ -2270,6 +2421,7 @@
           <div class="font-extrabold text-slate-800">سجل الإجراءات:</div>
           ${t.history.map((h) => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-100">${h.at} — <b>${h.actor}</b>: ${h.action}</div>`).join('')}
         </div>
+        ${t.track === 'new_device_req' ? renderEquipmentRequestWorkflowPanel(t) : ''}
       `;
       document.getElementById('ticket-details-modal').classList.remove('hidden');
     }
