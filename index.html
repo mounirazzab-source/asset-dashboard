@@ -2334,6 +2334,22 @@
       if (window.SB && window.SB.snap && window.SB.snap.tickets) {
         window.SB.snap.tickets.set(ticketId, JSON.stringify(latest));
       }
+      if (latest.track === 'new_device_req' && latest.itemId &&
+          (hasPermission('admin_panel') || state.session.role === 'storekeeper')) {
+        const stockResult = await db.from('hd_records').select('data')
+          .eq('collection', 'inventory').eq('id', latest.itemId).maybeSingle();
+        if (!stockResult.error && stockResult.data) {
+          const stock = stockResult.data.data;
+          const stockIndex = state.inventory.findIndex(function (item) { return item.code === stock.code; });
+          if (stockIndex >= 0) state.inventory[stockIndex] = stock;
+          else state.inventory.push(stock);
+          if (window.SB && window.SB.snap && window.SB.snap.inventory) {
+            window.SB.snap.inventory.set(String(stock.code), JSON.stringify(stock));
+          }
+          renderInventory();
+          renderReports();
+        }
+      }
       renderTicketsList();
       openTicketDetailsModal(ticketId);
     }
