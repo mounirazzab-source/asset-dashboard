@@ -450,7 +450,7 @@
             <div id="track-fields-supply" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الصنف المطلوب من المخزن</label>
-                <select id="tkt-supply-item" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+                <input id="tkt-supply-item" type="text" maxlength="160" placeholder="اكتب اسم الصنف المطلوب" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الكمية المطلوبة</label>
@@ -1557,12 +1557,8 @@
         appSelect.innerHTML = state.apps.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
       }
 
-      const supplySelect = document.getElementById('tkt-supply-item');
-      if (supplySelect) {
-        supplySelect.innerHTML = state.inventory
-          .map((i) => `<option value="${i.code}">${i.name} (المتاح: ${i.qty})</option>`)
-          .join('');
-      }
+      // لا نعرض كتالوج المخزن أو أرصدته في نموذج طلب الاحتياج.
+      // يكتب مقدم الطلب وصف الصنف المطلوب دون معرفة ما هو متوفر فعليًا.
 
 
       const repOutageFac = document.getElementById('rep-outage-facility');
@@ -1936,7 +1932,8 @@
         facilityId,
         departmentId,
         assetBarcode: document.getElementById('tkt-barcode-lookup')?.value.trim() || '',
-        itemId: document.getElementById('tkt-supply-item')?.value || '',
+        itemId: document.getElementById('tkt-supply-item')?.value.trim() || '',
+        itemName: document.getElementById('tkt-supply-item')?.value.trim() || '',
         qty: Number(document.getElementById('tkt-supply-qty')?.value || 1),
         appInfo,
         outageId: linkedOutageId,
