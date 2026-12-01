@@ -662,6 +662,21 @@
             <p class="text-[11px] text-amber-900">لن تتغير البيانات أو الأرصدة إلا بعد موافقة مدير النظام.</p>
           </div>
 
+          <div id="inventory-admin-edit-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+            <div class="font-extrabold text-indigo-950">تعديل إداري مباشر للصنف — مدير النظام فقط</div>
+            <form id="inventory-admin-edit-form" onsubmit="submitAdminInventoryEdit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <select id="admin-inv-edit-item" required class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">اختر الصنف</option></select>
+              <input id="admin-inv-edit-name" type="text" maxlength="160" placeholder="اسم الصنف الجديد (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="admin-inv-edit-brand" type="text" maxlength="100" placeholder="الماركة الجديدة (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <select id="admin-inv-edit-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">الفئة دون تغيير</option><option>أحبار</option><option>أجهزة</option><option>شبكات</option><option>قطع غيار</option></select>
+              <input id="admin-inv-edit-qty" type="number" min="0" step="0.01" placeholder="الرصيد الجديد (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="admin-inv-edit-minqty" type="number" min="0" step="0.01" placeholder="حد إعادة الطلب (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="admin-inv-edit-reason" type="text" required maxlength="500" placeholder="سبب التعديل الإداري" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs lg:col-span-2" />
+              <button type="submit" class="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white">حفظ التعديل وتسجيله</button>
+            </form>
+            <p class="text-[11px] text-indigo-900">مدير النظام مسؤول عن المراجعة والتعديل الإداري فقط، ولا تظهر له إجراءات إضافة الوارد أو الصرف.</p>
+          </div>
+
           <div id="inventory-adjustment-review-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
             <div class="font-extrabold text-indigo-950">طلبات تعديل المخزن — مراجعة مدير النظام</div>
             <div id="inventory-adjustment-review-list" class="space-y-2 text-xs"></div>
@@ -1797,6 +1812,8 @@
       document.getElementById('inventory-receipt-box')?.classList.toggle('hidden', !canOperateInventory);
       document.getElementById('inventory-adjustment-box')?.classList.toggle('hidden', !canOperateInventory);
       document.getElementById('inventory-adjustment-review-box')?.classList.toggle('hidden',
+        !(state.session.mode === 'staff' && hasPermission('admin_panel')));
+      document.getElementById('inventory-admin-edit-box')?.classList.toggle('hidden',
         !(state.session.mode === 'staff' && hasPermission('admin_panel')));
 
       populateTicketDepartments();
@@ -2942,7 +2959,7 @@
       return state.session.mode === 'staff' && hasPermission('admin_panel');
     }
     function populateInventoryWorkflowItemOptions() {
-      ['receipt-item-code','adjustment-item-code'].forEach((id) => {
+      ['receipt-item-code','adjustment-item-code','admin-inv-edit-item'].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
         const previous = el.value;
@@ -2975,6 +2992,45 @@
       if(idx>=0) state.inventory[idx]=item; else state.inventory.push(item);
       if(window.SB?.snap?.inventory) window.SB.snap.inventory.set(String(code),JSON.stringify(item));
       renderInventory(); renderReports(); renderDashboard();
+    }
+    async function submitAdminInventoryEdit(event) {
+      event.preventDefault();
+      if(!isInventoryAdmin()) return showBanner('التعديل الإداري المباشر متاح لمدير النظام فقط.','error');
+      const code=document.getElementById('admin-inv-edit-item')?.value;
+      const item=(state.inventory||[]).find(x=>x.code===code);
+      const reason=document.getElementById('admin-inv-edit-reason')?.value.trim();
+      if(!item || !reason) return showBanner('اختر الصنف واكتب سبب التعديل.','error');
+      const changes={};
+      const fields=[
+        ['name','admin-inv-edit-name','text'],
+        ['brand','admin-inv-edit-brand','text'],
+        ['category','admin-inv-edit-category','text'],
+        ['qty','admin-inv-edit-qty','number'],
+        ['minQty','admin-inv-edit-minqty','number']
+      ];
+      let invalid=false;
+      fields.forEach(([key,id,type])=>{
+        const raw=document.getElementById(id)?.value;
+        if(raw===undefined || raw===null || String(raw).trim()==='') return;
+        const next=type==='number'?Number(raw):String(raw).trim();
+        if(type==='number' && (!Number.isFinite(next)||next<0)){invalid=true;return;}
+        if(String(next)!==String(item[key]??(key==='minQty'?3:''))) changes[key]=next;
+      });
+      if(invalid) return showBanner('القيم الرقمية يجب أن تكون صفرًا أو أكبر.','error');
+      if(!Object.keys(changes).length) return showBanner('لم تدخل أي تغيير جديد.','error');
+      const button=event.submitter; if(button) button.disabled=true;
+      try {
+        const {error}=await window.SB.db.rpc('admin_update_inventory_item',{
+          p_item_id:code,p_changes:changes,p_reason:reason
+        });
+        if(error) throw error;
+        await refreshInventoryItemFromCloud(code);
+        document.getElementById('inventory-admin-edit-form')?.reset();
+        showBanner('تم حفظ التعديل الإداري وتسجيل بياناته في سجل المراجعة.');
+        recordProgramActivity('تعديل إداري لصنف المخزن '+code);
+      } catch(e) {
+        showBanner('تعذر حفظ التعديل الإداري: '+(e.message||e),'error');
+      } finally { if(button) button.disabled=false; }
     }
     async function submitInventoryReceipt(event) {
       event.preventDefault();
