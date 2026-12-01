@@ -674,6 +674,9 @@
               <button type="button" data-report-subtab-btn="inventory" onclick="switchReportSubTab('inventory')" class="rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
                 تقرير المخزن الرئيسي
               </button>
+              <button type="button" data-report-subtab-btn="equipment" onclick="switchReportSubTab('equipment')" class="rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
+                تقرير طلبات الأجهزة والاحتياجات
+              </button>
             </div>
           </div>
 
@@ -943,6 +946,22 @@
               <tbody id="rep-inv-table-body" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
+        </div>
+
+        <div data-report-subtab-panel="equipment" class="hidden rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-base font-extrabold text-teal-950">تقرير طلبات الأجهزة والاحتياجات</h3><p class="text-xs text-slate-500">حصر المطلوب حسب المنشأة والصنف، ومقارنة الاحتياج برصيد المخزن، ومتابعة الاعتماد والصرف الجزئي</p></div>
+            <div class="flex flex-wrap gap-2"><button type="button" onclick="resetEquipmentDemandFilters()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">إعادة ضبط الفلاتر</button><button type="button" onclick="exportEquipmentDemandReportExcel()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">تصدير Excel (.csv)</button><button type="button" onclick="printEquipmentDemandReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة / PDF</button></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
+            <label class="text-xs font-bold">المنشأة<select id="rep-equip-facility" onchange="renderEquipmentDemandReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="ALL">كل المنشآت المسموح بها</option></select></label>
+            <label class="text-xs font-bold">حالة الطلب<select id="rep-equip-status" onchange="renderEquipmentDemandReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="all">كل الحالات</option><option value="pending">بانتظار الموافقة</option><option value="approved">معتمد ولم يبدأ الصرف</option><option value="partially_fulfilled">تم الصرف جزئيًا</option><option value="fulfilled">تم الصرف بالكامل</option><option value="legacy">قديم يحتاج مراجعة</option></select></label>
+            <label class="text-xs font-bold">حالة المخزون<select id="rep-equip-stock" onchange="renderEquipmentDemandReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="all">الكل</option><option value="available">يوجد رصيد مطابق</option><option value="empty">الصنف مطابق ورصيده صفر</option><option value="unmatched">لم تتم مطابقة الصنف</option></select></label>
+            <label class="text-xs font-bold">بحث<input id="rep-equip-search" oninput="renderEquipmentDemandReport()" type="search" placeholder="رقم الطلب أو الصنف أو المنشأة" class="mt-1 w-full rounded-lg border p-2 bg-white"></label>
+          </div>
+          <div id="rep-equip-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div class="rounded-xl border overflow-hidden"><div class="p-3 bg-slate-50 font-extrabold text-sm">ملخص الاحتياجات حسب الصنف والمنشأة</div><div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="bg-slate-100"><th class="p-3">المنشأة</th><th class="p-3">الصنف</th><th class="p-3">عدد الطلبات</th><th class="p-3">المطلوب</th><th class="p-3">المعتمد</th><th class="p-3">المصروف</th><th class="p-3">المتبقي</th><th class="p-3">رصيد المخزن المطابق</th></tr></thead><tbody id="rep-equip-summary-body"></tbody></table></div></div>
+          <div class="rounded-xl border overflow-hidden"><div class="p-3 bg-slate-50 font-extrabold text-sm">تفاصيل الطلبات</div><div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="bg-slate-100"><th class="p-3">رقم الطلب</th><th class="p-3">التاريخ</th><th class="p-3">المنشأة</th><th class="p-3">مقدم الطلب</th><th class="p-3">الصنف المطلوب</th><th class="p-3">المطلوب</th><th class="p-3">المعتمد</th><th class="p-3">المصروف</th><th class="p-3">المتبقي</th><th class="p-3">الحالة</th><th class="p-3">المخزون</th></tr></thead><tbody id="rep-equip-detail-body"></tbody></table></div></div>
+          <p class="text-[11px] text-slate-500">الطلبات القديمة التي لا تحتوي على سجل اعتماد وصرف موثق تظهر كطلبات تحتاج مراجعة، ولا تُعتبر مصروفة لمجرد أن حالتها القديمة «مغلق».</p>
         </div>
       </section>
 
@@ -3067,6 +3086,7 @@
         if (state.activeReportSubTab === 'overview') renderSystemCharts();
         if (state.activeReportSubTab === 'outages') renderOutageReport();
         if (state.activeReportSubTab === 'inventory') renderInventoryReport();
+        if (state.activeReportSubTab === 'equipment') renderEquipmentDemandReport();
       });
     }
 
@@ -3291,6 +3311,87 @@
       );
     }
 
+
+    function getEquipmentDemandStatus(t) {
+      const done=Number(t.fulfilledQty||0), approved=Number(t.approvedQty||0);
+      if(t.requestStatus==='fulfilled'||(approved>0&&done>=approved))return 'fulfilled';
+      if(t.requestStatus==='partially_fulfilled'||done>0)return 'partially_fulfilled';
+      if(t.requestStatus==='approved'||approved>0)return 'approved';
+      if(!t.requestStatus&&['مغلق','مغلقة','تم الحل','تم التنفيذ'].includes(String(t.status||'').trim()))return 'legacy';
+      return 'pending';
+    }
+    function getEquipmentStockMatch(t) {
+      const name=String(t.requestedItemName||t.itemName||t.itemId||'').trim().toLowerCase();
+      const id=String(t.itemId||'').trim().toLowerCase();
+      const item=(state.inventory||[]).find(x=>{
+        const code=String(x.code||'').trim().toLowerCase(), n=String(x.name||'').trim().toLowerCase();
+        return (id&&(id===code||id===n))||(name&&(name===n||name===code));
+      });
+      if(!item)return {status:'unmatched',label:'لم تتم المطابقة',qty:null};
+      const qty=Number(item.qty||0);
+      return {status:qty>0?'available':'empty',label:qty>0?'يوجد رصيد مطابق':'الصنف مطابق ورصيده صفر',qty};
+    }
+    function getEquipmentDemandRows() {
+      const facility=document.getElementById('rep-equip-facility')?.value||'ALL';
+      const status=document.getElementById('rep-equip-status')?.value||'all';
+      const stockFilter=document.getElementById('rep-equip-stock')?.value||'all';
+      const query=String(document.getElementById('rep-equip-search')?.value||'').trim().toLowerCase();
+      return (state.tickets||[]).filter(t=>{
+        if(t.track!=='new_device_req'||!isDateWithinReportRange(t.createdAt||t.date||''))return false;
+        if(state.session.role==='facility_manager'&&!state.session.facilityIds.includes(t.facilityId))return false;
+        if(facility!=='ALL'&&t.facilityId!==facility)return false;
+        if(status!=='all'&&getEquipmentDemandStatus(t)!==status)return false;
+        if(stockFilter!=='all'&&getEquipmentStockMatch(t).status!==stockFilter)return false;
+        return !query||[t.id,t.requesterName,t.requestedItemName,t.itemName,t.itemId,getFacilityName(t.facilityId)].join(' ').toLowerCase().includes(query);
+      }).map(t=>{
+        const requested=Math.max(0,Number(t.qty||1)), approved=Math.max(0,Number(t.approvedQty||0)), issued=Math.max(0,Number(t.fulfilledQty||0));
+        const status=getEquipmentDemandStatus(t), stock=getEquipmentStockMatch(t);
+        const labels={pending:'بانتظار الموافقة',approved:'معتمد ولم يبدأ الصرف',partially_fulfilled:'تم الصرف جزئيًا',fulfilled:'تم الصرف بالكامل',legacy:'قديم يحتاج مراجعة'};
+        return {t,id:t.id||'',date:t.createdAt||t.date||'',facilityId:t.facilityId||'',facility:getFacilityName(t.facilityId),requester:t.requesterName||'',item:t.requestedItemName||t.itemName||t.itemId||'غير محدد',requested,approved,issued,remaining:Math.max(0,approved-issued),status,statusLabel:labels[status]||status,stock};
+      }).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    }
+    function resetEquipmentDemandFilters(){
+      const f=document.getElementById('rep-equip-facility');if(f)f.value='ALL';
+      ['rep-equip-status','rep-equip-stock'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='all';});
+      const q=document.getElementById('rep-equip-search');if(q)q.value='';
+      renderEquipmentDemandReport();
+    }
+    function renderEquipmentDemandReport(){
+      const detail=document.getElementById('rep-equip-detail-body');if(!detail)return;
+      const facilitySelect=document.getElementById('rep-equip-facility');
+      if(facilitySelect){
+        const previous=facilitySelect.value||'ALL';
+        const facilities=state.session.role==='facility_manager'?state.facilities.filter(f=>state.session.facilityIds.includes(f.id)):state.facilities;
+        const options='<option value="ALL">كل المنشآت المسموح بها</option>'+facilities.map(f=>'<option value="'+escapeEquipmentHtml(f.id)+'">'+escapeEquipmentHtml(f.name)+'</option>').join('');
+        if(facilitySelect.innerHTML!==options)facilitySelect.innerHTML=options;
+        facilitySelect.value=facilities.some(f=>f.id===previous)?previous:'ALL';
+      }
+      const rows=getEquipmentDemandRows();
+      const totals=rows.reduce((a,r)=>{a.requested+=r.requested;a.approved+=r.approved;a.issued+=r.issued;a.remaining+=r.remaining;return a;},{requested:0,approved:0,issued:0,remaining:0});
+      const count=status=>rows.filter(r=>r.status===status).length;
+      const k=document.getElementById('rep-equip-kpis');
+      if(k)k.innerHTML=[['عدد الطلبات',rows.length+' طلب'],['إجمالي المطلوب',totals.requested+' وحدة'],['المعتمد / المصروف',totals.approved+' / '+totals.issued],['طلبات غير مكتملة',count('pending')+count('approved')+count('partially_fulfilled')+count('legacy')+' طلب']].map(x=>'<div class="rounded-xl border bg-slate-50 p-3"><div class="text-xs text-slate-500 font-bold">'+x[0]+'</div><div class="text-xl font-black text-teal-950 mt-1">'+x[1]+'</div></div>').join('');
+      const groups=new Map();
+      rows.forEach(r=>{const key=r.facilityId+'|'+r.item;const g=groups.get(key)||{facility:r.facility,item:r.item,count:0,requested:0,approved:0,issued:0,remaining:0,stockQty:r.stock.qty,stockLabel:r.stock.label};g.count++;g.requested+=r.requested;g.approved+=r.approved;g.issued+=r.issued;g.remaining+=r.remaining;if(r.stock.qty!==null)g.stockQty=g.stockQty===null?r.stock.qty:Math.min(g.stockQty,r.stock.qty);if(r.stock.status==='unmatched')g.stockLabel=r.stock.label;groups.set(key,g);});
+      const summary=document.getElementById('rep-equip-summary-body');
+      if(summary){const list=Array.from(groups.values());summary.innerHTML=list.length?list.map(g=>'<tr><td class="p-3">'+escapeEquipmentHtml(g.facility)+'</td><td class="p-3 font-bold">'+escapeEquipmentHtml(g.item)+'</td><td class="p-3">'+g.count+'</td><td class="p-3">'+g.requested+'</td><td class="p-3">'+g.approved+'</td><td class="p-3">'+g.issued+'</td><td class="p-3">'+g.remaining+'</td><td class="p-3">'+escapeEquipmentHtml(g.stockQty===null?g.stockLabel:g.stockQty+' وحدة — '+g.stockLabel)+'</td></tr>').join(''):'<tr><td colspan="8" class="p-4 text-center text-slate-500">لا توجد بيانات مطابقة.</td></tr>';}
+      detail.innerHTML=rows.length?rows.map(r=>'<tr><td class="p-3 font-mono">'+escapeEquipmentHtml(r.id)+'</td><td class="p-3">'+escapeEquipmentHtml(r.date)+'</td><td class="p-3">'+escapeEquipmentHtml(r.facility)+'</td><td class="p-3">'+escapeEquipmentHtml(r.requester)+'</td><td class="p-3 font-bold">'+escapeEquipmentHtml(r.item)+'</td><td class="p-3">'+r.requested+'</td><td class="p-3">'+r.approved+'</td><td class="p-3">'+r.issued+'</td><td class="p-3">'+r.remaining+'</td><td class="p-3">'+escapeEquipmentHtml(r.statusLabel)+'</td><td class="p-3">'+escapeEquipmentHtml(r.stock.label)+'</td></tr>').join(''):'<tr><td colspan="11" class="p-4 text-center text-slate-500">لا توجد طلبات أجهزة مطابقة للفلاتر.</td></tr>';
+    }
+    function exportEquipmentDemandReportExcel(){
+      const rows=getEquipmentDemandRows(),headers=['رقم الطلب','التاريخ','المنشأة','مقدم الطلب','الصنف','المطلوب','المعتمد','المصروف','المتبقي','الحالة','حالة المخزون','الرصيد المطابق'];
+      const data=rows.map(r=>[r.id,r.date,r.facility,r.requester,r.item,r.requested,r.approved,r.issued,r.remaining,r.statusLabel,r.stock.label,r.stock.qty??'']);
+      const totals=rows.reduce((a,r)=>{a[0]+=r.requested;a[1]+=r.approved;a[2]+=r.issued;a[3]+=r.remaining;return a;},[0,0,0,0]);
+      const csv='\\uFEFF'+[headers,...data,[],['الإجمالي','','','','',...totals]].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download='equipment-demand-report-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+      showBanner('تم تصدير تقرير طلبات الأجهزة والاحتياجات.');
+    }
+    function printEquipmentDemandReportPDF(){
+      const rows=getEquipmentDemandRows(),totals=rows.reduce((a,r)=>{a.requested+=r.requested;a.approved+=r.approved;a.issued+=r.issued;a.remaining+=r.remaining;return a;},{requested:0,approved:0,issued:0,remaining:0});
+      const html=rows.map(r=>'<tr><td>'+escapeEquipmentHtml(r.id)+'</td><td>'+escapeEquipmentHtml(r.facility)+'</td><td>'+escapeEquipmentHtml(r.item)+'</td><td>'+r.requested+'</td><td>'+r.approved+'</td><td>'+r.issued+'</td><td>'+r.remaining+'</td><td>'+escapeEquipmentHtml(r.statusLabel)+'</td><td>'+escapeEquipmentHtml(r.stock.label)+'</td></tr>').join('');
+      openPrintableReportWindow('تقرير طلبات الأجهزة والاحتياجات','<div class="grid"><div class="card"><b>عدد الطلبات:</b> '+rows.length+'</div><div class="card"><b>المطلوب:</b> '+totals.requested+'</div><div class="card"><b>المعتمد / المصروف:</b> '+totals.approved+' / '+totals.issued+'</div><div class="card"><b>المتبقي:</b> '+totals.remaining+'</div></div><table><thead><tr><th>رقم الطلب</th><th>المنشأة</th><th>الصنف</th><th>المطلوب</th><th>المعتمد</th><th>المصروف</th><th>المتبقي</th><th>الحالة</th><th>المخزون</th></tr></thead><tbody>'+(html||'<tr><td colspan="9">لا توجد بيانات</td></tr>')+'</tbody></table>');
+    }
+
     function renderReports() {
       const summaryGrid = document.getElementById('reports-summary-grid');
       if (!summaryGrid) return;
@@ -3323,6 +3424,7 @@
       renderSystemCharts();
       renderOutageReport();
       renderInventoryReport();
+      renderEquipmentDemandReport();
     }
 
     // =========================================================
