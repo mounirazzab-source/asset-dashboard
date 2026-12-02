@@ -655,7 +655,7 @@
               <input id="adjustment-new-brand" type="text" maxlength="100" placeholder="ماركة جديدة (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <select id="adjustment-new-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">الفئة دون تغيير</option><option>أحبار</option><option>أجهزة</option><option>شبكات</option><option>قطع غيار</option></select>
               <input id="adjustment-new-qty" type="number" min="0" step="0.01" placeholder="الرصيد المقترح (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
-              <input id="adjustment-new-minqty" type="number" min="0" step="0.01" placeholder="حد إعادة الطلب (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="adjustment-new-minqty" type="number" min="0" step="1" placeholder="حد إعادة الطلب (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <input id="adjustment-reason" type="text" required maxlength="500" placeholder="سبب طلب التعديل" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs lg:col-span-2" />
               <button type="submit" class="rounded-xl bg-amber-700 px-4 py-2 text-xs font-extrabold text-white">إرسال طلب التعديل للمدير</button>
             </form>
@@ -670,7 +670,7 @@
               <input id="admin-inv-edit-brand" type="text" maxlength="100" placeholder="الماركة الجديدة (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <select id="admin-inv-edit-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">الفئة دون تغيير</option><option>أحبار</option><option>أجهزة</option><option>شبكات</option><option>قطع غيار</option></select>
               <input id="admin-inv-edit-qty" type="number" min="0" step="0.01" placeholder="الرصيد الجديد (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
-              <input id="admin-inv-edit-minqty" type="number" min="0" step="0.01" placeholder="حد إعادة الطلب (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="admin-inv-edit-minqty" type="number" min="0" step="1" placeholder="حد إعادة الطلب (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <input id="admin-inv-edit-reason" type="text" required maxlength="500" placeholder="سبب التعديل الإداري" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs lg:col-span-2" />
               <button type="submit" class="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white">حفظ التعديل وتسجيله</button>
             </form>
@@ -3020,7 +3020,7 @@
         if(type==='number' && (!Number.isFinite(next)||next<0)){invalid=true;return;}
         if(String(next)!==String(item[key]??(key==='minQty'?3:''))) changes[key]=next;
       });
-      if(invalid) return showBanner('القيم الرقمية يجب أن تكون صفرًا أو أكبر.','error');
+      if(invalid) return showBanner('القيم الرقمية يجب أن تكون صفرًا أو أكبر، وحد إعادة الطلب يجب أن يكون رقمًا صحيحًا دون كسور.','error');
       if(!Object.keys(changes).length) return showBanner('لم تدخل أي تغيير جديد.','error');
       const button=event.submitter; if(button) button.disabled=true;
       try {
@@ -3087,13 +3087,13 @@
         const raw=document.getElementById(id)?.value;
         if(raw===undefined || raw===null || String(raw).trim()==='') return;
         const next=type==='number'?Number(raw):String(raw).trim();
-        if(type==='number' && (!Number.isFinite(next)||next<0)) { invalidNumeric = true; return; }
+        if(type==='number' && (!Number.isFinite(next)||next<0||(key==='minQty'&&!Number.isInteger(next)))) { invalidNumeric = true; return; }
         if(String(next)!==String(item[key]??(key==='minQty'?3:''))){
           if (Object.prototype.hasOwnProperty.call(item,key)) current[key]=item[key];
           proposed[key]=next;
         }
       });
-      if(invalidNumeric) return showBanner('القيم الرقمية يجب أن تكون صفرًا أو أكبر.','error');
+      if(invalidNumeric) return showBanner('القيم الرقمية يجب أن تكون صفرًا أو أكبر، وحد إعادة الطلب يجب أن يكون رقمًا صحيحًا دون كسور.','error');
       if(!Object.keys(proposed).length) return showBanner('لم تدخل أي قيمة مختلفة عن البيانات الحالية.','error');
       const button=event.submitter; if(button) button.disabled=true;
       try {
