@@ -3097,9 +3097,15 @@
       if(!Object.keys(proposed).length) return showBanner('لم تدخل أي قيمة مختلفة عن البيانات الحالية.','error');
       const button=event.submitter; if(button) button.disabled=true;
       try {
+        const { data: authData, error: authError } = await window.SB.db.auth.getUser();
+        if (authError) throw authError;
+        const authUserId = authData?.user?.id;
+        if (!authUserId || authUserId !== state.session.userId) {
+          throw new Error('تعذر التحقق من هوية المستخدم الحالية. سجّل الخروج ثم الدخول مرة أخرى.');
+        }
         const {error}=await window.SB.db.from('inventory_adjustment_requests').insert({
           item_id:code,item_code:code,item_name:item.name,current_values:current,
-          proposed_values:proposed,reason,requested_by:state.session.userId
+          proposed_values:proposed,reason,requested_by:authUserId
         });
         if(error) throw error;
         document.getElementById('inventory-adjustment-form')?.reset();
