@@ -183,9 +183,74 @@
     SB.rt = setTimeout(refreshViews, 250);
   }
 
+  function mapPersistentNotification(row) {
+    return {
+      id: row.id,
+      userId: row.recipient_id,
+      text: row.message || row.title || 'لديك إشعار جديد',
+      time: row.created_at ? new Date(row.created_at).toLocaleString('ar-EG') : '',
+      read: !!row.read_at,
+      isPersistent: true,
+      notificationType: row.notification_type,
+      requestId: row.request_id,
+      createdAt: row.created_at
+    };
+  }
+
+  async function loadPersistentNotifications() {
+    if (state.session.mode !== 'staff' || !state.session.userId) return;
+    const { data, error } = await db.from('app_notifications')
+      .select('id,recipient_id,notification_type,title,message,request_id,item_id,metadata,created_at,read_at')
+      .eq('recipient_id', state.session.userId)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    state.notifications = state.notifications.filter((n) => !n.isPersistent);
+    const rows = (data || []).map(mapPersistentNotification);
+    state.notifications = rows.concat(state.notifications);
+    renderNotifications();
+  }
+
+  function onPersonalNotificationChange(payload) {
+    const row = payload.new || payload.old;
+    if (!row || row.recipient_id !== state.session.userId) return;
+    if (payload.eventType === 'DELETE') {
+      state.notifications = state.notifications.filter((n) => n.id !== row.id);
+      renderNotifications();
+      return;
+    }
+    const mapped = mapPersistentNotification(row);
+    const index = state.notifications.findIndex((n) => n.id === mapped.id);
+    if (index >= 0) state.notifications[index] = mapped;
+    else state.notifications.unshift(mapped);
+    renderNotifications();
+    if (payload.eventType === 'INSERT') notifyNew(mapped);
+  }
+
+  window.markAllUserNotificationsRead = async function () {
+    if (state.session.mode === 'staff' && state.session.userId) {
+      const { error } = await db.from('app_notifications')
+        .update({ read_at: new Date().toISOString() })
+        .eq('recipient_id', state.session.userId)
+        .is('read_at', null);
+      if (error) {
+        showBanner('تعذر تحديث حالة الإشعارات: ' + error.message, 'error');
+        return;
+      }
+    }
+    state.notifications.forEach((n) => { n.read = true; });
+    renderNotifications();
+  };
+
   function subscribe() {
     if (SB.ch) db.removeChannel(SB.ch);
-    SB.ch = db.channel('records-sync').on('postgres_changes', { event: '*', schema: 'public', table: 'hd_records' }, onRemoteChange).subscribe();
+    SB.ch = db.channel('records-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'hd_records' }, onRemoteChange)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'app_notifications',
+        filter: 'recipient_id=eq.' + state.session.userId
+      }, onPersonalNotificationChange)
+      .subscribe();
   }
 
   /* ---------- تسجيل الدخول والخروج ---------- */
@@ -205,6 +270,7 @@
     };
     state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
     await loadData();
+    await loadPersistentNotifications();
     subscribe();
     applySessionPermissions();
     window.dispatchEvent(new Event('sb:login'));
