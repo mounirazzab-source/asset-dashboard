@@ -1513,8 +1513,9 @@
     function getUserScopedNotifications() {
       if (state.session.mode !== 'staff') return [];
       return state.notifications.filter((n) => {
+        // الإشعارات الموجهة لمستخدم بعينه لا تظهر إلا لصاحبها، حتى لمدير النظام.
+        if (n.userId) return n.userId === state.session.userId;
         if (state.session.role === 'admin') return true;
-        if (n.userId && n.userId === state.session.userId) return true;
         if (n.targetRole === 'all' || n.targetRole === state.session.role) {
           if (!n.facilityId || state.session.facilityIds.includes(n.facilityId)) return true;
         }
