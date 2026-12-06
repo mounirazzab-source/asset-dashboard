@@ -1000,6 +1000,22 @@
           </div>
         </div>
 
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h3 class="text-base font-extrabold text-teal-950">متابعة حركة الصرف</h3><p class="text-xs text-slate-500">تقرير يومي أو خلال فترة محددة، مستخرج من سجلات الصرف الفعلية</p></div>
+            <div class="flex gap-2"><button type="button" onclick="loadInventoryIssueReport()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">تحديث التقرير</button><button type="button" onclick="exportInventoryIssueReport()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">تصدير Excel (.csv)</button><button type="button" onclick="printInventoryIssueReport()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة / PDF</button></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
+            <label class="text-xs font-bold">من تاريخ<input id="rep-issue-from" type="date" class="mt-1 w-full rounded-lg border p-2 bg-white" onchange="renderInventoryIssueReport()"></label>
+            <label class="text-xs font-bold">إلى تاريخ<input id="rep-issue-to" type="date" class="mt-1 w-full rounded-lg border p-2 bg-white" onchange="renderInventoryIssueReport()"></label>
+            <label class="text-xs font-bold">المنشأة<input id="rep-issue-facility" type="search" placeholder="كل المنشآت" class="mt-1 w-full rounded-lg border p-2 bg-white" oninput="renderInventoryIssueReport()"></label>
+            <label class="text-xs font-bold">بحث بالصنف أو المستلم أو المنفذ<input id="rep-issue-search" type="search" placeholder="اكتب للبحث..." class="mt-1 w-full rounded-lg border p-2 bg-white" oninput="renderInventoryIssueReport()"></label>
+          </div>
+          <div id="rep-issue-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <div class="overflow-x-auto"><table class="w-full text-right text-xs border-collapse"><thead><tr class="bg-slate-100"><th class="p-3">التاريخ</th><th class="p-3">كود الصنف</th><th class="p-3">الصنف</th><th class="p-3">الكمية</th><th class="p-3">الرصيد قبل</th><th class="p-3">الرصيد بعد</th><th class="p-3">المنشأة</th><th class="p-3">المستلم</th><th class="p-3">منفذ الصرف</th><th class="p-3">رقم الطلب</th></tr></thead><tbody id="rep-issue-table-body"><tr><td colspan="10" class="p-4 text-center text-slate-500">اضغط «تحديث التقرير» لجلب حركات الصرف.</td></tr></tbody></table></div>
+          <p id="rep-issue-source-note" class="text-[11px] text-slate-500">يعرض التقرير السجلات الموثقة في inventory_movements. لا تُحتسب الطلبات المغلقة القديمة كعمليات صرف.</p>
+        </div>
+
         <div data-report-subtab-panel="equipment" class="hidden rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-base font-extrabold text-teal-950">تقرير طلبات الأجهزة والاحتياجات</h3><p class="text-xs text-slate-500">حصر المطلوب حسب المنشأة والصنف، ومقارنة الاحتياج برصيد المخزن، ومتابعة الاعتماد والصرف الجزئي</p></div>
             <div class="flex flex-wrap gap-2"><button type="button" onclick="resetEquipmentDemandFilters()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">إعادة ضبط الفلاتر</button><button type="button" onclick="exportEquipmentDemandReportExcel()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">تصدير Excel (.csv)</button><button type="button" onclick="printEquipmentDemandReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة / PDF</button></div>
@@ -3972,6 +3988,50 @@
     // =========================================================
     // 7.3) تقرير المخزن الرئيسي بالفلتر وتصدير Excel / PDF
     // =========================================================
+    let inventoryIssueReportRows = [];
+    function getFilteredInventoryIssueRows() {
+      const from=document.getElementById('rep-issue-from')?.value||'';
+      const to=document.getElementById('rep-issue-to')?.value||'';
+      const facility=(document.getElementById('rep-issue-facility')?.value||'').trim().toLowerCase();
+      const search=(document.getElementById('rep-issue-search')?.value||'').trim().toLowerCase();
+      return inventoryIssueReportRows.filter(x=>{
+        const day=String(x.performedAt||x.createdAt||'').slice(0,10);
+        if(from&&day<from)return false;if(to&&day>to)return false;
+        if(facility&&!String(x.facilityName||x.facilityId||'').toLowerCase().includes(facility))return false;
+        if(search&&!([x.itemCode,x.itemName,x.recipientName,x.performedByName,x.requestId].join(' ').toLowerCase().includes(search)))return false;
+        return true;
+      });
+    }
+    async function loadInventoryIssueReport() {
+      const body=document.getElementById('rep-issue-table-body'); if(!body)return;
+      body.innerHTML='<tr><td colspan="10" class="p-4 text-center">جارٍ تحميل حركات الصرف...</td></tr>';
+      try {
+        const db=window.SB&&window.SB.db;if(!db)throw new Error('اتصال قاعدة البيانات غير جاهز');
+        const result=await db.from('hd_records').select('id,data,created_at').eq('collection','inventory_movements').order('created_at',{ascending:false});
+        if(result.error)throw result.error;
+        inventoryIssueReportRows=(result.data||[]).map(row=>({...row.data,id:row.id,createdAt:row.created_at})).filter(x=>x.movementType==='issue');
+        renderInventoryIssueReport();
+      } catch(e) { body.innerHTML='<tr><td colspan="10" class="p-4 text-center text-rose-700">تعذر تحميل حركات الصرف: '+escapeHtml(String(e.message||e))+'</td></tr>'; }
+    }
+    function renderInventoryIssueReport() {
+      const rows=getFilteredInventoryIssueRows(), body=document.getElementById('rep-issue-table-body'), kpis=document.getElementById('rep-issue-kpis');if(!body||!kpis)return;
+      const total=rows.reduce((s,x)=>s+(Number(x.quantity)||0),0);
+      kpis.innerHTML='<div class="rounded-xl bg-indigo-50 p-3 text-xs"><b>عدد عمليات الصرف</b><div class="text-xl font-black">'+rows.length+'</div></div><div class="rounded-xl bg-teal-50 p-3 text-xs"><b>إجمالي الكميات المصروفة</b><div class="text-xl font-black">'+total+'</div></div><div class="rounded-xl bg-slate-100 p-3 text-xs"><b>عدد الأصناف المصروفة</b><div class="text-xl font-black">'+new Set(rows.map(x=>x.itemId)).size+'</div></div>';
+      const esc=v=>escapeHtml(String(v??'—'));
+      body.innerHTML=rows.length?rows.map(x=>'<tr class="border-b"><td class="p-3">'+esc(x.performedAt||x.createdAt)+'</td><td class="p-3">'+esc(x.itemCode)+'</td><td class="p-3">'+esc(x.itemName)+'</td><td class="p-3 font-bold">'+esc(x.quantity)+'</td><td class="p-3">'+esc(x.quantityBefore)+'</td><td class="p-3">'+esc(x.quantityAfter)+'</td><td class="p-3">'+esc(x.facilityName||x.facilityId)+'</td><td class="p-3">'+esc(x.recipientName)+'</td><td class="p-3">'+esc(x.performedByName)+'</td><td class="p-3">'+esc(x.requestId)+'</td></tr>').join(''):'<tr><td colspan="10" class="p-4 text-center text-slate-500">لا توجد حركات صرف مسجلة في الفترة المحددة.</td></tr>';
+    }
+    function exportInventoryIssueReport() {
+      const rows=getFilteredInventoryIssueRows(),headers=['تاريخ الصرف','كود الصنف','اسم الصنف','الكمية','الرصيد قبل','الرصيد بعد','المنشأة','المستلم','منفذ الصرف','رقم الطلب'];
+      const values=rows.map(x=>[x.performedAt||x.createdAt,x.itemCode,x.itemName,x.quantity,x.quantityBefore,x.quantityAfter,x.facilityName||x.facilityId,x.recipientName,x.performedByName,x.requestId]);
+      const csv='\\uFEFF'+[headers,...values].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\n');
+      const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download='inventory-issues-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
+    }
+    function printInventoryIssueReport() {
+      const rows=getFilteredInventoryIssueRows(), esc=v=>escapeHtml(String(v??'—'));
+      const html='<table><thead><tr><th>التاريخ</th><th>كود الصنف</th><th>الصنف</th><th>الكمية</th><th>قبل</th><th>بعد</th><th>المنشأة</th><th>المستلم</th><th>منفذ الصرف</th><th>الطلب</th></tr></thead><tbody>'+rows.map(x=>'<tr>'+[x.performedAt||x.createdAt,x.itemCode,x.itemName,x.quantity,x.quantityBefore,x.quantityAfter,x.facilityName||x.facilityId,x.recipientName,x.performedByName,x.requestId].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+      openPrintableReportWindow('تقرير حركة الصرف',html);
+    }
+
     function resetInventoryReportFilters() {
       const catEl = document.getElementById('rep-inv-category');
       const nameEl = document.getElementById('rep-inv-item-name');
