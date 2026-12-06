@@ -2043,6 +2043,8 @@
         track,
         requesterName: name,
         requesterPhone: phone,
+        requesterUserId: state.session.mode === 'staff' ? state.session.userId : '',
+        requesterRole: state.session.mode === 'staff' ? state.session.role : 'guest',
         facilityId,
         departmentId,
         assetBarcode: document.getElementById('tkt-barcode-lookup')?.value.trim() || '',
@@ -2088,20 +2090,19 @@
       renderDashboard();
       renderNotifications();
       recordProgramActivity(`تسجيل تذكرة #${newId} (${TRACK_LABELS[track]}) في ${getFacilityName(facilityId)}`);
-      if (track === 'new_device_req' && state.session.mode === 'staff' &&
-          hasPermission('requests_approve') && window.SB && window.SB.db) {
+      if (track === 'new_device_req' && state.session.mode === 'staff' && window.SB && window.SB.db) {
         try {
-          // حفظ الطلب أولاً؛ Trigger قاعدة البيانات يعتمد الطلب تلقائيًا إذا كانت المنشأة ضمن نطاق المستخدم.
+          // الطلب يظل قيد المراجعة؛ اعتماد مسؤول الدعم الفني لطلبه غير مسموح.
           await window.triggerCloudSyncNow();
           const savedRequest = state.tickets.find((item) => item.id === newId);
-          if (savedRequest && ['approved', 'partially_fulfilled', 'fulfilled'].includes(savedRequest.requestStatus)) {
-            showBanner(`تم تسجيل طلب الجهاز #${newId} واعتماده فنيًا تلقائيًا. أصبح متاحًا لأمين المخزن للصرف.`);
+          if (savedRequest && savedRequest.requestStatus === 'approved') {
+            showBanner(`تم تسجيل الطلب #${newId} واعتماده. أصبح جاهزًا للصرف لدى أمين المخزن.`);
           } else {
-            showBanner(`تم تسجيل الطلب #${newId}. لم يتم اعتماده تلقائيًا لأن صلاحية الاعتماد أو نطاق المنشأة لم يسمح بذلك.`, 'error');
+            showBanner(`تم تسجيل طلب الجهاز #${newId} وإرساله للمراجعة الفنية/الإدارية. لن يظهر للصرف قبل الاعتماد.`);
           }
         } catch (syncError) {
-          console.error('equipment request sync/approval refresh failed', syncError);
-          showBanner(`تم إنشاء الطلب #${newId} محليًا، لكن تعذر تأكيد حفظه واعتماده السحابي. راجع حالة المزامنة.`, 'error');
+          console.error('equipment request sync failed', syncError);
+          showBanner(`تم إنشاء الطلب #${newId}، لكن تعذر تأكيد حفظه سحابيًا. راجع حالة المزامنة.`, 'error');
         }
       } else {
         showBanner(`تم تسجيل التذكرة #${newId} بنجاح.`);
@@ -2397,7 +2398,10 @@
         fulfilled: 'تم الصرف بالكامل',
         rejected: 'مرفوض'
       };
-      const canApprove = hasPermission('requests_approve') &&
+      const isOwnRequest = !!t.requesterUserId && t.requesterUserId === state.session.userId;
+      const isTechnicalRequester = t.requesterRole === 'technician';
+      const canApprove = hasPermission('requests_approve') && !isOwnRequest &&
+        (!isTechnicalRequester || hasPermission('admin_panel')) &&
         (hasPermission('admin_panel') || state.session.facilityIds.includes(t.facilityId)) &&
         !['approved', 'partially_fulfilled', 'fulfilled', 'rejected'].includes(status);
       const canIssue = state.session.mode === 'staff' &&
