@@ -3120,17 +3120,38 @@
       if(!isInventoryAdmin()) return showBanner('مراجعة طلبات التعديل متاحة لمدير النظام فقط.','error');
       const note=prompt(decision==='approve'?'ملاحظة الموافقة (اختياري):':'سبب الرفض:')||'';
       if(decision==='reject'&&!note.trim()) return showBanner('اكتب سبب الرفض قبل تسجيل القرار.','error');
+      let row=window.__inventoryAdjustmentCache?.find(x=>x.id===requestId);
+      if(!row) {
+        try {
+          const {data,error}=await window.SB.db.from('inventory_adjustment_requests').select('*').eq('id',requestId).single();
+          if(error) throw error;
+          row=data;
+        } catch(e) {
+          return showBanner('تعذر تحميل بيانات الطلب قبل المراجعة: '+(e.message||e),'error');
+        }
+      }
+      if(row.status!=='pending') {
+        await loadInventoryWorkflowPanels(true);
+        return showBanner('هذا الطلب تمت مراجعته بالفعل، وتم تحديث حالة الطلب دون تكرار العملية.','error');
+      }
       try {
-        const {data,error}=await window.SB.db.rpc('review_inventory_adjustment_request',{
+        const {error}=await window.SB.db.rpc('review_inventory_adjustment_request',{
           p_request_id:requestId,p_decision:decision,p_review_note:note
         });
         if(error) throw error;
-        const row=window.__inventoryAdjustmentCache?.find(x=>x.id===requestId);
-        if(decision==='approve'&&row) await refreshInventoryItemFromCloud(row.item_id);
+      } catch(e) {
+        showBanner('تعذر تنفيذ قرار المراجعة: '+(e.message||e),'error');
+        return;
+      }
+      recordProgramActivity((decision==='approve'?'الموافقة على':'رفض')+' طلب تعديل مخزن '+requestId);
+      showBanner(decision==='approve'?'تمت الموافقة وتطبيق التعديل وتسجيله بنجاح.':'تم رفض طلب التعديل وتسجيل السبب.');
+      try {
+        if(decision==='approve') await refreshInventoryItemFromCloud(row.item_id);
         await loadInventoryWorkflowPanels(true);
-        showBanner(decision==='approve'?'تمت الموافقة وتطبيق التعديل وتسجيل حركة المراجعة.':'تم رفض طلب التعديل وتسجيل السبب.');
-        recordProgramActivity((decision==='approve'?'الموافقة على':'رفض')+' طلب تعديل مخزن '+requestId);
-      } catch(e) { showBanner('تعذر مراجعة الطلب: '+(e.message||e),'error'); }
+      } catch(e) {
+        console.error('inventory review UI refresh:',e);
+        showBanner('تم حفظ قرار المراجعة بنجاح، لكن تعذر تحديث الشاشة. أعد تحميل الصفحة لعرض أحدث البيانات.','error');
+      }
     }
     async function loadInventoryWorkflowPanels(force) {
       const db=window.SB?.db;
