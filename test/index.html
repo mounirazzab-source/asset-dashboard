@@ -2383,7 +2383,8 @@
       });
     }
 
-    function renderEquipmentRequestWorkflowPanel(t) {
+    function renderEquipmentRequestWorkflowPanel(t, fieldPrefix) {
+      fieldPrefix = fieldPrefix || '';
       const requested = Math.max(0, Number(t.qty || 1));
       const approved = Math.max(0, Number(t.approvedQty || 0));
       const fulfilled = Math.max(0, Number(t.fulfilledQty || 0));
@@ -2431,14 +2432,14 @@
       }
 
       if (canIssue) {
-        html += '<form onsubmit="submitEquipmentIssue(event, \'' + ticketId + '\')" class="rounded-lg bg-white border border-emerald-200 p-3 space-y-2">';
+        html += '<form onsubmit="submitEquipmentIssue(event, \'' + ticketId + '\', \'' + fieldPrefix + '\')" class="rounded-lg bg-white border border-emerald-200 p-3 space-y-2">';
         html += '<div class="font-bold text-sm text-emerald-950">صرف من المخزن الرئيسي</div>';
-        html += '<label class="block text-xs font-semibold">مطابقة الصنف مع كتالوج المخزن<select id="issue-item-' + ticketId + '" required class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm bg-white"><option value="">اختر الصنف المطابق</option>' + stockOptions + '</select></label>';
+        html += '<label class="block text-xs font-semibold">مطابقة الصنف مع كتالوج المخزن<select id="' + fieldPrefix + 'issue-item-' + ticketId + '" required class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm bg-white"><option value="">اختر الصنف المطابق</option>' + stockOptions + '</select></label>';
         if (!stockOptions) html += '<p class="text-xs text-rose-700">لا توجد أصناف مخزون ظاهرة لهذا الحساب.</p>';
         html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">';
-        html += '<label class="text-xs font-semibold">كمية الصرف (المتبقي المعتمد: ' + remaining + ')<input id="issue-qty-' + ticketId + '" type="number" min="1" max="' + remaining + '" step="1" value="' + remaining + '" required class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"></label>';
-        html += '<label class="text-xs font-semibold">اسم المستلم<input id="issue-recipient-' + ticketId + '" type="text" maxlength="160" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="اسم المستلم"></label></div>';
-        html += '<label class="block text-xs font-semibold">ملاحظات الصرف<input id="issue-notes-' + ticketId + '" type="text" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="اختياري"></label>';
+        html += '<label class="text-xs font-semibold">كمية الصرف (المتبقي المعتمد: ' + remaining + ')<input id="' + fieldPrefix + 'issue-qty-' + ticketId + '" type="number" min="1" max="' + remaining + '" step="1" value="' + remaining + '" required class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"></label>';
+        html += '<label class="text-xs font-semibold">اسم المستلم<input id="' + fieldPrefix + 'issue-recipient-' + ticketId + '" type="text" maxlength="160" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="اسم المستلم"></label></div>';
+        html += '<label class="block text-xs font-semibold">ملاحظات الصرف<input id="' + fieldPrefix + 'issue-notes-' + ticketId + '" type="text" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="اختياري"></label>';
         html += '<button type="submit" ' + (stockOptions ? '' : 'disabled') + ' class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold disabled:opacity-50">تأكيد الصرف وتحديث الرصيد</button>';
         html += '<p class="text-[11px] text-slate-500">يتم خصم الكمية المصروفة فقط، ويمكن تكرار الصرف حتى استكمال الكمية المعتمدة.</p></form>';
       }
@@ -2503,15 +2504,16 @@
       }
     }
 
-    async function submitEquipmentIssue(event, ticketId) {
+    async function submitEquipmentIssue(event, ticketId, fieldPrefix) {
+      fieldPrefix = fieldPrefix || '';
       event.preventDefault();
       if (state.session.mode !== 'staff' || state.session.role !== 'storekeeper' || !hasPermission('inventory_manage')) {
         return showBanner('صرف الأجهزة من المخزن متاح لأمين المخزن فقط.', 'error');
       }
-      const stockItemId = document.getElementById('issue-item-' + ticketId).value;
-      const quantity = Number(document.getElementById('issue-qty-' + ticketId).value);
-      const recipient = document.getElementById('issue-recipient-' + ticketId).value.trim();
-      const notes = document.getElementById('issue-notes-' + ticketId).value.trim();
+      const stockItemId = document.getElementById(fieldPrefix + 'issue-item-' + ticketId).value;
+      const quantity = Number(document.getElementById(fieldPrefix + 'issue-qty-' + ticketId).value);
+      const recipient = document.getElementById(fieldPrefix + 'issue-recipient-' + ticketId).value.trim();
+      const notes = document.getElementById(fieldPrefix + 'issue-notes-' + ticketId).value.trim();
       const button = event.submitter;
       if (!stockItemId) return showBanner('اختر الصنف المطابق من المخزن.', 'error');
       if (!Number.isInteger(quantity) || quantity < 1) return showBanner('أدخل كمية صرف صحيحة.', 'error');
@@ -2948,7 +2950,7 @@
           '<div>المنشأة: <b>' + escapeEquipmentHtml(getFacilityName(ticket.facilityId)) + '</b></div>' +
           '<div>مقدم الطلب: <b>' + escapeEquipmentHtml(ticket.requesterName || 'غير محدد') + '</b></div>' +
           '<div>تاريخ الطلب: <b>' + escapeEquipmentHtml(ticket.createdAt || 'غير محدد') + '</b></div></div>' +
-          renderEquipmentRequestWorkflowPanel(ticket) + '</article>';
+          renderEquipmentRequestWorkflowPanel(ticket, 'warehouse-') + '</article>';
       }).join('') : '<div class="rounded-lg bg-white border border-dashed border-emerald-300 p-4 text-center text-sm text-slate-500">لا توجد طلبات أجهزة معتمدة تنتظر الصرف حاليًا.</div>';
     }
 
