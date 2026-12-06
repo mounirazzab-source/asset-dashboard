@@ -1964,7 +1964,7 @@
       return mins;
     }
 
-    function submitNewTicket(event) {
+    async function submitNewTicket(event) {
       event.preventDefault();
       const track = state.selectedTrack;
       const name = document.getElementById('tkt-requester-name')?.value.trim();
@@ -2077,7 +2077,24 @@
       renderDashboard();
       renderNotifications();
       recordProgramActivity(`تسجيل تذكرة #${newId} (${TRACK_LABELS[track]}) في ${getFacilityName(facilityId)}`);
-      showBanner(`تم تسجيل التذكرة #${newId} بنجاح.`);
+      if (track === 'new_device_req' && state.session.mode === 'staff' &&
+          hasPermission('requests_approve') && window.SB && window.SB.db) {
+        try {
+          // حفظ الطلب أولاً؛ Trigger قاعدة البيانات يعتمد الطلب تلقائيًا إذا كانت المنشأة ضمن نطاق المستخدم.
+          await window.triggerCloudSyncNow();
+          const savedRequest = state.tickets.find((item) => item.id === newId);
+          if (savedRequest && ['approved', 'partially_fulfilled', 'fulfilled'].includes(savedRequest.requestStatus)) {
+            showBanner(`تم تسجيل طلب الجهاز #${newId} واعتماده فنيًا تلقائيًا. أصبح متاحًا لأمين المخزن للصرف.`);
+          } else {
+            showBanner(`تم تسجيل الطلب #${newId}. لم يتم اعتماده تلقائيًا لأن صلاحية الاعتماد أو نطاق المنشأة لم يسمح بذلك.`, 'error');
+          }
+        } catch (syncError) {
+          console.error('equipment request sync/approval refresh failed', syncError);
+          showBanner(`تم إنشاء الطلب #${newId} محليًا، لكن تعذر تأكيد حفظه واعتماده السحابي. راجع حالة المزامنة.`, 'error');
+        }
+      } else {
+        showBanner(`تم تسجيل التذكرة #${newId} بنجاح.`);
+      }
     }
 
     function prepareNewAppTicketForm() {
