@@ -272,6 +272,12 @@
     await loadData();
     await loadPersistentNotifications();
     subscribe();
+    if (SB.notificationPoll) clearInterval(SB.notificationPoll);
+    SB.notificationPoll = setInterval(() => {
+      if (state.session.mode === 'staff' && document.visibilityState !== 'hidden') {
+        loadPersistentNotifications().catch((e) => console.warn('تعذر تحديث إشعارات المستخدم:', e));
+      }
+    }, 10000);
     applySessionPermissions();
     window.dispatchEvent(new Event('sb:login'));
     return true;
@@ -293,6 +299,7 @@
   window.logoutToGate = async function () {
     state.session = gateSession();
     if (SB.ch) { db.removeChannel(SB.ch); SB.ch = null; }
+    if (SB.notificationPoll) { clearInterval(SB.notificationPoll); SB.notificationPoll = null; }
     await db.auth.signOut();
     try { await loadData(); } catch (e) { /* تجاهل */ }
     applySessionPermissions();
