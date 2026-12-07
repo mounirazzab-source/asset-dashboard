@@ -20,6 +20,7 @@ declare
   v_actor text;
   v_new_data jsonb;
   v_action text;
+  v_storekeeper_id uuid;
 begin
   if auth.uid() is null or not public.hd_is_staff() then
     raise exception 'Unauthenticated or inactive user';
@@ -117,6 +118,26 @@ begin
   update public.hd_records
   set data = v_new_data, updated_by = auth.uid()
   where collection = 'tickets' and id = p_request_id;
+
+  -- Preserve the existing warehouse notification after approval only.
+  if v_new_data->>'requestStatus' = 'approved' then
+    select id into v_storekeeper_id
+    from public.hd_profiles
+    where data->>'role' = 'storekeeper'
+    order by created_at
+    limit 1;
+
+    if v_storekeeper_id is not null then
+      insert into public.app_notifications
+        (recipient_id, notification_type, title, message, item_id, metadata)
+      values
+        (v_storekeeper_id, 'equipment_request_ready',
+         'طلب جهاز معتمد وجاهز للصرف',
+         'تم اعتماد طلب الجهاز رقم ' || p_request_id || '، ويمكنك الآن تنفيذ الصرف للكمية المعتمدة.',
+         p_request_id,
+         jsonb_build_object('ticket_id', p_request_id, 'approved_quantity', v_approved, 'stage', 'warehouse_issue'));
+    end if;
+  end if;
 
   return jsonb_build_object(
     'success', true, 'request_id', p_request_id,
