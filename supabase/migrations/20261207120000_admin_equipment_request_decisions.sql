@@ -27,7 +27,7 @@ begin
   if not public.hd_has_perm('admin_panel') then
     raise exception 'Only the system administrator may decide equipment requests';
   end if;
-  if p_decision not in ('approve_full', 'approve_partial', 'reject', 'needs_review', 'approve') then
+  if p_decision is null or p_decision not in ('approve_full', 'approve_partial', 'reject', 'needs_review', 'approve') then
     raise exception 'Unsupported equipment request decision';
   end if;
 
