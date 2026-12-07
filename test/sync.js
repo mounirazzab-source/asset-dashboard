@@ -193,6 +193,7 @@
       isPersistent: true,
       notificationType: row.notification_type,
       requestId: row.request_id,
+      itemId: row.item_id || (row.metadata && (row.metadata.ticket_id || row.metadata.item_id)) || '',
       createdAt: row.created_at
     };
   }
