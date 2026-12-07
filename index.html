@@ -2378,7 +2378,7 @@
       html += '<div class="rounded-lg bg-white p-2 border border-slate-200"><div class="text-slate-500">تم صرفه / المتبقي</div><b>' + fulfilled + ' / ' + remaining + '</b></div></div>';
 
       if (canApprove) {
-        html += '<form onsubmit="submitEquipmentApproval(event, \' + ticketId + '\')" class="rounded-lg bg-white border border-indigo-200 p-3 space-y-2">';
+        html += '<form onsubmit="submitEquipmentApproval(event, \'' + ticketId + '\')" class="rounded-lg bg-white border border-emerald-200 p-3 space-y-2">';
         html += '<div class="font-bold text-sm text-indigo-950">قرار مدير النظام بشأن الطلب</div>';
         html += '<label class="block text-xs font-semibold">نوع القرار<select id="approve-decision-' + ticketId + '" onchange="toggleEquipmentDecisionFields(\'' + ticketId + '\')" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm bg-white">';
         html += '<option value="approve_full">اعتماد كامل الكمية</option>';
