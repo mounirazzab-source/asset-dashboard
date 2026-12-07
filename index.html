@@ -1006,7 +1006,7 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
             <label class="text-xs font-bold">المنشأة<select id="rep-equip-facility" onchange="renderEquipmentDemandReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="ALL">كل المنشآت المسموح بها</option></select></label>
-            <label class="text-xs font-bold">حالة الطلب<select id="rep-equip-status" onchange="renderEquipmentDemandReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="all">كل الحالات</option><option value="pending">بانتظار الموافقة</option><option value="approved">معتمد ولم يبدأ الصرف</option><option value="partially_fulfilled">تم الصرف جزئيًا</option><option value="fulfilled">تم الصرف بالكامل</option><option value="legacy">قديم يحتاج مراجعة</option></select></label>
+            <label class="text-xs font-bold">حالة الطلب<select id="rep-equip-status" onchange="renderEquipmentDemandReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="all">كل الحالات</option><option value="pending">بانتظار قرار المدير</option><option value="needs_review">مُعاد للمراجعة</option><option value="approved">معتمد ولم يبدأ الصرف</option><option value="partially_fulfilled">تم الصرف جزئيًا</option><option value="fulfilled">تم الصرف بالكامل</option><option value="rejected">مرفوض</option><option value="legacy">قديم يحتاج مراجعة</option></select></label>
             <label class="text-xs font-bold">حالة المخزون<select id="rep-equip-stock" onchange="renderEquipmentDemandReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="all">الكل</option><option value="available">يوجد رصيد مطابق</option><option value="empty">الصنف مطابق ورصيده صفر</option><option value="unmatched">لم تتم مطابقة الصنف</option></select></label>
             <label class="text-xs font-bold">بحث<input id="rep-equip-search" oninput="renderEquipmentDemandReport()" type="search" placeholder="رقم الطلب أو الصنف أو المنشأة" class="mt-1 w-full rounded-lg border p-2 bg-white"></label>
           </div>
@@ -2345,15 +2345,16 @@
       const remaining = Math.max(0, approved - fulfilled);
       const status = t.requestStatus || 'pending';
       const labels = {
-        pending: 'بانتظار الموافقة الفنية',
+        pending: 'بانتظار قرار مدير النظام',
+        needs_review: 'مُعاد للمراجعة واستكمال البيانات',
         approved: 'معتمد — بانتظار الصرف',
         partially_fulfilled: 'تم الصرف جزئيًا',
         fulfilled: 'تم الصرف بالكامل',
         rejected: 'مرفوض'
       };
-      const canApprove = hasPermission('requests_approve') &&
-        (hasPermission('admin_panel') || state.session.facilityIds.includes(t.facilityId)) &&
-        !['approved', 'partially_fulfilled', 'fulfilled', 'rejected'].includes(status);
+      const canApprove = state.session.mode === 'staff' &&
+        hasPermission('admin_panel') &&
+        ['pending', 'needs_review'].includes(status);
       const canIssue = state.session.mode === 'staff' &&
         state.session.role === 'storekeeper' && hasPermission('inventory_manage') &&
         ['approved', 'partially_fulfilled'].includes(status) && remaining > 0;
@@ -2377,12 +2378,18 @@
       html += '<div class="rounded-lg bg-white p-2 border border-slate-200"><div class="text-slate-500">تم صرفه / المتبقي</div><b>' + fulfilled + ' / ' + remaining + '</b></div></div>';
 
       if (canApprove) {
-        html += '<form onsubmit="submitEquipmentApproval(event, \'' + ticketId + '\')" class="rounded-lg bg-white border border-indigo-200 p-3 space-y-2">';
-        html += '<div class="font-bold text-sm text-indigo-950">الموافقة الفنية</div>';
+        html += '<form onsubmit="submitEquipmentApproval(event, \\' + ticketId + '\\')" class="rounded-lg bg-white border border-indigo-200 p-3 space-y-2">';
+        html += '<div class="font-bold text-sm text-indigo-950">قرار مدير النظام بشأن الطلب</div>';
+        html += '<label class="block text-xs font-semibold">نوع القرار<select id="approve-decision-' + ticketId + '" onchange="toggleEquipmentDecisionFields(\\'' + ticketId + '\\')" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm bg-white">';
+        html += '<option value="approve_full">اعتماد كامل الكمية</option>';
+        html += '<option value="approve_partial">اعتماد جزء من الكمية</option>';
+        html += '<option value="reject">رفض الطلب</option>';
+        html += '<option value="needs_review">إعادة الطلب للمراجعة واستكمال البيانات</option>';
+        html += '</select></label>';
         html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">';
         html += '<label class="text-xs font-semibold">الكمية المعتمدة<input id="approve-qty-' + ticketId + '" type="number" min="1" max="' + requested + '" step="1" value="' + requested + '" required class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"></label>';
-        html += '<label class="text-xs font-semibold">ملاحظات الاعتماد<input id="approve-notes-' + ticketId + '" type="text" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="اختياري"></label></div>';
-        html += '<button type="submit" class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-xs font-bold">اعتماد الكمية فنيًا</button></form>';
+        html += '<label class="text-xs font-semibold">الملاحظات / سبب القرار<input id="approve-notes-' + ticketId + '" type="text" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="سبب الرفض أو المراجعة أو ملاحظات الاعتماد"></label></div>';
+        html += '<button type="submit" class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-xs font-bold">حفظ قرار مدير النظام</button></form>';
       }
 
       if (canIssue) {
@@ -2433,27 +2440,63 @@
       openTicketDetailsModal(ticketId);
     }
 
+    function toggleEquipmentDecisionFields(ticketId) {
+      const decision = document.getElementById('approve-decision-' + ticketId)?.value || 'approve_full';
+      const quantity = document.getElementById('approve-qty-' + ticketId);
+      const notes = document.getElementById('approve-notes-' + ticketId);
+      const needsQuantity = ['approve_full', 'approve_partial'].includes(decision);
+      if (quantity) {
+        quantity.disabled = !needsQuantity;
+        quantity.required = needsQuantity;
+        if (decision === 'approve_full') quantity.value = quantity.max;
+        if (decision === 'approve_partial' && Number(quantity.value) >= Number(quantity.max)) {
+          quantity.value = Math.max(1, Number(quantity.max) - 1);
+        }
+      }
+      if (notes) notes.required = ['approve_partial', 'reject', 'needs_review'].includes(decision);
+    }
+
     async function submitEquipmentApproval(event, ticketId) {
       event.preventDefault();
-      if (!hasPermission('requests_approve')) return showBanner('ليست لديك صلاحية الموافقة الفنية.', 'error');
-      const quantity = Number(document.getElementById('approve-qty-' + ticketId).value);
+      if (state.session.mode !== 'staff' || !hasPermission('admin_panel')) {
+        return showBanner('اتخاذ قرار الاعتماد أو الرفض متاح لمدير النظام فقط.', 'error');
+      }
+      const decision = document.getElementById('approve-decision-' + ticketId).value;
+      const quantityInput = document.getElementById('approve-qty-' + ticketId);
+      const quantity = Number(quantityInput.value);
       const notes = document.getElementById('approve-notes-' + ticketId).value.trim();
       const button = event.submitter;
-      if (!Number.isInteger(quantity) || quantity < 1) return showBanner('أدخل كمية اعتماد صحيحة.', 'error');
+      if (['approve_full', 'approve_partial'].includes(decision) &&
+          (!Number.isInteger(quantity) || quantity < 1 ||
+           quantity > Number(quantityInput.max) ||
+           (decision === 'approve_partial' && quantity >= Number(quantityInput.max)))) {
+        return showBanner('راجع الكمية المعتمدة؛ الاعتماد الجزئي يجب أن يكون أقل من الكمية المطلوبة.', 'error');
+      }
+      if (['approve_partial', 'reject', 'needs_review'].includes(decision) && !notes) {
+        return showBanner('اكتب ملاحظة أو سببًا واضحًا لهذا القرار.', 'error');
+      }
+      if (!window.SB || !window.SB.db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
       if (button) button.disabled = true;
+      const decisionLabels = {
+        approve_full: 'اعتماد كامل',
+        approve_partial: 'اعتماد جزئي',
+        reject: 'رفض',
+        needs_review: 'إعادة للمراجعة'
+      };
       try {
-        const result = await window.SB.db.rpc('approve_equipment_request', {
+        const result = await window.SB.db.rpc('decide_equipment_request', {
           p_request_id: ticketId,
-          p_approved_quantity: quantity,
+          p_decision: decision,
+          p_approved_quantity: ['approve_full', 'approve_partial'].includes(decision) ? quantity : null,
           p_notes: notes
         });
         if (result.error) throw result.error;
         await refreshEquipmentRequestFromCloud(ticketId);
-        showBanner('تم اعتماد طلب الاحتياج فنيًا بنجاح.');
-        recordProgramActivity('اعتماد فني لطلب الاحتياج #' + ticketId);
+        showBanner('تم حفظ قرار مدير النظام: ' + decisionLabels[decision] + '.');
+        recordProgramActivity(decisionLabels[decision] + ' لطلب الاحتياج #' + ticketId);
       } catch (error) {
-        console.error('approve equipment request:', error);
-        showBanner('تعذر اعتماد الطلب: ' + (error.message || error), 'error');
+        console.error('decide equipment request:', error);
+        showBanner('تعذر حفظ القرار: ' + (error.message || error), 'error');
         if (button) button.disabled = false;
       }
     }
@@ -3622,6 +3665,8 @@
 
     function getEquipmentDemandStatus(t) {
       const done=Number(t.fulfilledQty||0), approved=Number(t.approvedQty||0);
+      if(t.requestStatus==='rejected')return 'rejected';
+      if(t.requestStatus==='needs_review')return 'needs_review';
       if(t.requestStatus==='fulfilled'||(approved>0&&done>=approved))return 'fulfilled';
       if(t.requestStatus==='partially_fulfilled'||done>0)return 'partially_fulfilled';
       if(t.requestStatus==='approved'||approved>0)return 'approved';
@@ -3657,7 +3702,7 @@
       }).map(t=>{
         const requested=Math.max(0,Number(t.qty||1)), approved=Math.max(0,Number(t.approvedQty||0)), issued=Math.max(0,Number(t.fulfilledQty||0));
         const status=getEquipmentDemandStatus(t), stock=getEquipmentStockMatch(t);
-        const labels={pending:'بانتظار الموافقة',approved:'معتمد ولم يبدأ الصرف',partially_fulfilled:'تم الصرف جزئيًا',fulfilled:'تم الصرف بالكامل',legacy:'قديم يحتاج مراجعة'};
+        const labels={pending:'بانتظار قرار المدير',needs_review:'مُعاد للمراجعة',approved:'معتمد ولم يبدأ الصرف',partially_fulfilled:'تم الصرف جزئيًا',fulfilled:'تم الصرف بالكامل',rejected:'مرفوض',legacy:'قديم يحتاج مراجعة'};
         return {t,id:t.id||'',date:t.createdAt||t.date||'',facilityId:t.facilityId||'',facility:getFacilityName(t.facilityId),requester:t.requesterName||'',item:t.requestedItemName||t.itemName||t.itemId||'غير محدد',requested,approved,issued,remaining:Math.max(0,approved-issued),status,statusLabel:labels[status]||status,stock};
       }).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     }
@@ -3681,7 +3726,7 @@
       const totals=rows.reduce((a,r)=>{a.requested+=r.requested;a.approved+=r.approved;a.issued+=r.issued;a.remaining+=r.remaining;return a;},{requested:0,approved:0,issued:0,remaining:0});
       const count=status=>rows.filter(r=>r.status===status).length;
       const k=document.getElementById('rep-equip-kpis');
-      if(k)k.innerHTML=[['عدد الطلبات',rows.length+' طلب'],['إجمالي المطلوب',totals.requested+' وحدة'],['المعتمد / المصروف',totals.approved+' / '+totals.issued],['طلبات غير مكتملة',count('pending')+count('approved')+count('partially_fulfilled')+count('legacy')+' طلب']].map(x=>'<div class="rounded-xl border bg-slate-50 p-3"><div class="text-xs text-slate-500 font-bold">'+x[0]+'</div><div class="text-xl font-black text-teal-950 mt-1">'+x[1]+'</div></div>').join('');
+      if(k)k.innerHTML=[['عدد الطلبات',rows.length+' طلب'],['إجمالي المطلوب',totals.requested+' وحدة'],['المعتمد / المصروف',totals.approved+' / '+totals.issued],['طلبات غير مكتملة',count('pending')+count('needs_review')+count('approved')+count('partially_fulfilled')+count('legacy')+' طلب']].map(x=>'<div class="rounded-xl border bg-slate-50 p-3"><div class="text-xs text-slate-500 font-bold">'+x[0]+'</div><div class="text-xl font-black text-teal-950 mt-1">'+x[1]+'</div></div>').join('');
       const groups=new Map();
       rows.forEach(r=>{const key=r.facilityId+'|'+r.item;const g=groups.get(key)||{facility:r.facility,item:r.item,count:0,requested:0,approved:0,issued:0,remaining:0,stockQty:r.stock.qty,stockLabel:r.stock.label};g.count++;g.requested+=r.requested;g.approved+=r.approved;g.issued+=r.issued;g.remaining+=r.remaining;if(r.stock.qty!==null)g.stockQty=g.stockQty===null?r.stock.qty:Math.min(g.stockQty,r.stock.qty);if(r.stock.status==='unmatched')g.stockLabel=r.stock.label;groups.set(key,g);});
       const summary=document.getElementById('rep-equip-summary-body');
