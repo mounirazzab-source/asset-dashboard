@@ -1572,6 +1572,7 @@
                 <div class="p-3 text-xs ${n.read ? 'bg-white text-slate-600' : 'bg-teal-50/70 text-slate-900 font-semibold'}">
                   <div>${n.text}</div>
                   <div class="text-[10px] text-slate-400 mt-1">${n.time || ''}</div>
+                  ${n.notificationType === 'equipment_request_review' && n.itemId ? `<button type="button" onclick="openTicketDetailsModal('${escapeEquipmentHtml(n.itemId)}'); document.getElementById('header-notif-dropdown')?.classList.add('hidden')" class="mt-2 px-3 py-1.5 rounded-lg bg-teal-800 text-white font-bold">فتح الطلب ومراجعته</button>` : ''}
                 </div>
               `
               )
@@ -1589,6 +1590,7 @@
                   <div>
                     <div class="font-bold">${n.text}</div>
                     <div class="text-[11px] text-slate-400 mt-0.5">${n.time || ''}</div>
+                    ${n.notificationType === 'equipment_request_review' && n.itemId ? `<button type="button" onclick="openTicketDetailsModal('${escapeEquipmentHtml(n.itemId)}')" class="mt-2 px-3 py-1.5 rounded-lg bg-teal-800 text-white font-bold">فتح الطلب ومراجعته</button>` : ''}
                   </div>
                   ${
                     !n.read
