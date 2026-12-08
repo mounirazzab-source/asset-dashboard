@@ -87,6 +87,11 @@ A non-migration SQL design draft is stored at [ASSIGNMENT-RPC-DRAFT.sql](./ASSIG
 
 The draft is not applied and has not been run as SQL. The current live profile model has no verified active/disabled flag, so the draft calls out that limitation rather than assuming all profiles are active. The UI must call the assignment RPC directly and refresh the server record; it must not re-submit a whole-ticket JSON upsert after the RPC.
 
+
+## 4C. Assignment UI staged on the feature branch
+
+The ticket details modal now includes an assignment selector for administrators and users with `assignments_manage`. It requests the minimal roster through `hd_support_team_roster`, filters the choices to technicians assigned to the ticket's facility, and submits the selection through `hd_assign_ticket`. After the RPC succeeds, the browser reloads server data without pushing a stale whole-ticket JSON upsert. Until the SQL draft is approved and deployed, the UI reports that the roster service is not enabled; it does not fall back to client-side profile reads or direct ticket updates.
+
 ## 5. Required protection against whole-record JSONB replacement
 
 The browser uses JSONB `upsert`, so a policy that merely checks `assignments_manage` would otherwise let an assignment manager replace the entire ticket object.

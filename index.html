@@ -2575,6 +2575,16 @@
           <div><span class="font-bold">التاريخ:</span> ${t.createdAt}</div>
         </div>
         <div class="p-3 rounded-xl border border-slate-200"><span class="font-bold">الوصف:</span> ${t.summary}</div>
+        ${canManageTicketAssignment(t) ? `
+        <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50/50 space-y-2">
+          <div class="font-extrabold text-indigo-950">إسناد التذكرة لفني</div>
+          <div class="text-xs text-slate-600">سيظهر فقط الفنيون المرتبطون بالمنشأة نفسها ولديهم صلاحية تنفيذ البلاغات.</div>
+          <select id="ticket-assignee-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">جاري تحميل قائمة الفنيين...</option>
+          </select>
+          <button type="button" onclick="saveTicketAssignment('${t.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800">حفظ التكليف</button>
+        </div>
+        ` : ''}
         <div class="space-y-1">
           <div class="font-extrabold text-slate-800">سجل الإجراءات:</div>
           ${t.history.map((h) => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-100">${h.at} — <b>${h.actor}</b>: ${h.action}</div>`).join('')}
@@ -2582,6 +2592,63 @@
         ${t.track === 'new_device_req' ? renderEquipmentRequestWorkflowPanel(t) : ''}
       `;
       document.getElementById('ticket-details-modal').classList.remove('hidden');
+      if (canManageTicketAssignment(t)) loadTicketAssignmentOptions(t.id);
+    }
+
+    function canManageTicketAssignment(ticket) {
+      const isClosed = ticket.status === 'مغلق' || String(ticket.status || '').includes('تمت استعادة السيستم');
+      return state.session.mode === 'staff' && hasPermission('assignments_manage') && ticket.track !== 'new_device_req' && !isClosed;
+    }
+
+    async function loadTicketAssignmentOptions(ticketId) {
+      const select = document.getElementById('ticket-assignee-select');
+      const ticket = state.tickets.find((x) => x.id === ticketId);
+      if (!select || !ticket || !window.SB?.db) return;
+      select.disabled = true;
+      const { data, error } = await window.SB.db.rpc('hd_support_team_roster');
+      if (error) {
+        select.innerHTML = '<option value="">خدمة قائمة الفنيين غير مفعلة على قاعدة البيانات بعد</option>';
+        showBanner('قائمة الفنيين تحتاج تفعيل دالة الصلاحيات على قاعدة البيانات أولًا.', 'error');
+        return;
+      }
+      const eligible = (Array.isArray(data) ? data : []).filter((u) => Array.isArray(u.facility_ids) && u.facility_ids.includes(ticket.facilityId));
+      select.innerHTML = '<option value="">اختر الفني المكلف...</option>' + eligible.map((u) =>
+        `<option value="${escapeEquipmentHtml(u.user_id)}">${escapeEquipmentHtml(u.display_name)} — ${escapeEquipmentHtml((u.facility_ids || []).join('، '))}</option>`
+      ).join('');
+      if (!eligible.length) select.innerHTML = '<option value="">لا يوجد فنيون مرتبطون بهذه المنشأة</option>';
+      select.value = ticket.assigneeUserId || '';
+      select.disabled = eligible.length === 0;
+    }
+
+    async function saveTicketAssignment(ticketId) {
+      const select = document.getElementById('ticket-assignee-select');
+      const assigneeUserId = select?.value || '';
+      if (!assigneeUserId) {
+        showBanner('اختر فنيًا قبل حفظ التكليف.', 'error');
+        return;
+      }
+      if (!window.SB?.db || typeof window.refreshCloudData !== 'function') {
+        showBanner('خدمة المزامنة السحابية غير متاحة حاليًا.', 'error');
+        return;
+      }
+      const button = select.parentElement?.querySelector('button');
+      if (button) button.disabled = true;
+      const { error } = await window.SB.db.rpc('hd_assign_ticket', {
+        p_ticket_id: ticketId,
+        p_assignee_user_id: assigneeUserId
+      });
+      if (error) {
+        if (button) button.disabled = false;
+        showBanner('تعذر إسناد التذكرة: ' + error.message, 'error');
+        return;
+      }
+      try {
+        await window.refreshCloudData();
+        openTicketDetailsModal(ticketId);
+        showBanner('تم إسناد التذكرة وتسجيل الإجراء في سجلها.');
+      } catch (e) {
+        showBanner('تم تنفيذ الإسناد، لكن تعذر تحديث العرض: ' + e.message, 'error');
+      }
     }
 
     function closeTicketDetailsModal() {

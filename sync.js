@@ -78,6 +78,13 @@
     refreshViews();
   }
 
+  // Refresh server-owned changes (e.g. secure RPC assignment) without pushing local JSON snapshots.
+  window.refreshCloudData = async function () {
+    await loadData();
+    refreshViews();
+    return true;
+  };
+
   /* ---------- الإرسال (فروقات فقط) ---------- */
   async function pushChanges() {
     if (SB.busy) { SB.dirty = true; return false; }
