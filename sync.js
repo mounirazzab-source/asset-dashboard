@@ -24,7 +24,7 @@
   const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
   const emailOf = (u) => `${String(u).trim().toLowerCase()}@${CFG.LOGIN_DOMAIN || 'helpdesk.local'}`;
   const gateSession = () => ({ mode: 'gate', userId: null, userName: '', phone: '', role: 'guest', roleLabel: '', facilityId: '', facilityIds: [], permissions: [] });
-  const canReadInventory = () => ['inventory_manage', 'requests_approve', 'tickets_manage'].some(hasPermission);
+  const canReadInventory = () => hasPermission('admin_panel') || (state.session?.role === 'storekeeper' && hasPermission('inventory_manage'));
 
   /* ---------- مؤشر المزامنة ---------- */
   function setSync(st, detail) {
@@ -60,7 +60,6 @@
     let rows;
     if (staff) {
       rows = await fetchAll('hd_records');
-      if (!canReadInventory()) rows = rows.concat((await fetchAll('hd_public_records')).filter((r) => r.collection === 'inventory'));
     } else {
       rows = await fetchAll('hd_public_records');
     }
@@ -79,9 +78,16 @@
     refreshViews();
   }
 
+  // Refresh server-owned changes (e.g. secure RPC assignment) without pushing local JSON snapshots.
+  window.refreshCloudData = async function () {
+    await loadData();
+    refreshViews();
+    return true;
+  };
+
   /* ---------- الإرسال (فروقات فقط) ---------- */
   async function pushChanges() {
-    if (SB.busy) { SB.dirty = true; return; }
+    if (SB.busy) { SB.dirty = true; return false; }
     SB.busy = true;
     try {
       do {
@@ -122,9 +128,11 @@
       setSync(navigator.onLine ? 'error' : 'offline', e.message);
       clearTimeout(SB.retry);
       SB.retry = setTimeout(pushChanges, Math.min(60000, 4000 * 2 ** SB.fails));
+      return false;
     } finally {
       SB.busy = false;
     }
+    return true;
   }
 
   window.markCloudSyncPendingAndSync = function () {
@@ -135,7 +143,11 @@
 
   window.triggerCloudSyncNow = async function () {
     try {
-      await pushChanges();
+      const synced = await pushChanges();
+      if (!synced) {
+        showBanner('لم تكتمل المزامنة. راجع حالة الاتصال ورسالة الخطأ ثم أعد المحاولة.', 'error');
+        return;
+      }
       await loadData();
       refreshViews();
       showBanner('تمت مزامنة البيانات مع السحابة.');
@@ -154,7 +166,7 @@
     showBanner(n.text);
     try { navigator.vibrate && navigator.vibrate(150); } catch (e) { /* تجاهل */ }
     if (document.hidden && window.Notification && Notification.permission === 'granted') {
-      navigator.serviceWorker?.ready.then((r) => r.showNotification('منظومة الدعم الفني', { body: n.text, icon: './icons/icon-192.png', dir: 'rtl', lang: 'ar' }));
+      navigator.serviceWorker?.ready.then((r) => r.showNotification('منظومة الدعم الفني', { body: n.text, icon: './icon-192.png', dir: 'rtl', lang: 'ar' }));
     }
   }
 
@@ -190,9 +202,12 @@
     const { data: prof } = await db.from('hd_profiles').select('*').eq('id', user.id).maybeSingle();
     if (!prof) { showBanner('هذا الحساب غير مفعّل في المنظومة. راجع مدير النظام.', 'error'); return false; }
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
+    const effectiveRole = Object.prototype.hasOwnProperty.call(roleLabels, d.role) ? d.role : inf.role;
+    const effectiveRoleLabel = roleLabels[effectiveRole] || d.roleLabel || inf.roleLabel;
     state.session = {
       mode: 'staff', userId: prof.id, userName: d.name || prof.username, phone: d.phone || '',
-      role: inf.role, roleLabel: d.roleLabel || inf.roleLabel,
+      role: effectiveRole, roleLabel: effectiveRoleLabel,
       facilityId: (d.facilityIds || [])[0] || 'FAC-01', facilityIds: [...(d.facilityIds || [])], permissions: [...perms]
     };
     state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
@@ -232,15 +247,18 @@
     event.preventDefault();
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
-    const perms = getCheckedPermissionKeys(), inf = inferRoleFromPermissions(perms);
+    const perms = getCheckedPermissionKeys(), role = val('usr-role');
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
+    const roleLabel = roleLabels[role];
+    if (!roleLabel) return showBanner('اختر الدور الوظيفي للمستخدم.', 'error');
     let fac = [];
-    if (inf.role === 'facility_manager') { const f = val('usr-single-facility') || state.facilities[0]?.id; if (f) fac = [f]; }
+    if (role === 'facility_manager') { const f = val('usr-single-facility') || state.facilities[0]?.id; if (f) fac = [f]; }
     else fac = Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value);
     const existing = state.users.find((u) => u.id === editId);
     const username = (existing ? existing.username : val('usr-username')).toLowerCase();
     if (!name || !username) return;
     if (!/^[a-z0-9._-]{3,30}$/.test(username)) return showBanner('اسم المستخدم: حروف إنجليزية صغيرة وأرقام و . _ - فقط (3 إلى 30).', 'error');
-    const data = { name, role: inf.role, roleLabel: inf.roleLabel, facilityIds: fac, permissions: perms };
+    const data = { name, role, roleLabel, facilityIds: fac, permissions: perms };
     try {
       if (pass && pass.length < 6) throw new Error('كلمة المرور 6 أحرف على الأقل.');
       if (editId) {
@@ -268,7 +286,7 @@
       resetUserForm();
       populateSelectOptions();
       renderAdminUsersTable();
-      recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${inf.roleLabel}`);
+      recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${roleLabel}`);
       showBanner(`تم حفظ المستخدم (${name}) بصلاحياته (${perms.length} صلاحية)`);
     } catch (e) {
       console.error('saveUser failed:', e);

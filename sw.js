@@ -1,4 +1,4 @@
-const V = 'helpdesk-v5'; // غيّر الرقم عند كل إصدار جديد لتحديث الكاش
+const V = 'helpdesk-v6'; // غيّر الرقم عند كل إصدار جديد لتحديث الكاش
 const SHELL = ['./', './index.html', './config.js', './sync.js', './pwa.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
