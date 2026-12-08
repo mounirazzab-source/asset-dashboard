@@ -70,6 +70,7 @@ declare
   v_now timestamptz := now();
   v_history jsonb;
   v_new_data jsonb;
+  v_notification_id text := 'N-ASG-' || gen_random_uuid()::text;
 begin
   if auth.uid() is null or not public.hd_is_staff() then
     raise exception 'Authenticated staff account required'
@@ -103,6 +104,12 @@ begin
       using errcode = '42501';
   end if;
 
+  if coalesce(v_ticket.data->>'status', '') = 'مغلق'
+     or coalesce(v_ticket.data->>'status', '') like 'تمت استعادة السيستم%' then
+    raise exception 'Closed tickets cannot be reassigned'
+      using errcode = '42501';
+  end if;
+
   if nullif(v_ticket.data->>'facilityId', '') is null then
     raise exception 'Ticket has no valid facility and cannot be assigned'
       using errcode = '22023';
@@ -114,7 +121,7 @@ begin
   where p.id = p_assignee_user_id;
 
   if not found
-     or v_assignee_profile->>'role' <> 'technician'
+     or v_assignee_profile->>'role' is distinct from 'technician'
      or not (coalesce(v_assignee_profile->'permissions', '[]'::jsonb) @> '["tickets_manage"]'::jsonb)
      or not (
        coalesce(v_assignee_profile->'facilityIds', '[]'::jsonb)
@@ -166,6 +173,26 @@ begin
          updated_by = auth.uid()
    where r.collection = 'tickets'
      and r.id = p_ticket_id;
+
+  insert into public.hd_records (collection, id, data, updated_by)
+  values (
+    'notifications',
+    v_notification_id,
+    jsonb_build_object(
+      'id', v_notification_id,
+      'userId', p_assignee_user_id::text,
+      'targetRole', null,
+      'notificationType', 'ticket_assigned',
+      'facilityId', v_ticket.data->>'facilityId',
+      'requestId', p_ticket_id,
+      'text', 'تم إسناد التذكرة #' || p_ticket_id || ' إليك: ' || coalesce(v_ticket.data->>'summary', ''),
+      'time', 'الآن',
+      'createdAt', v_now,
+      'read', false,
+      'isPersistent', true
+    ),
+    auth.uid()
+  );
 
   return v_new_data;
 end;
