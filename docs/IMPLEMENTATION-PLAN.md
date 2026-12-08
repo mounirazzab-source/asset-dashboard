@@ -236,6 +236,9 @@ Backend implementation must target the active `hd_records`/ `hd_profiles` model,
 
 No SQL, RLS policy, function, user permission, or production record was changed during this audit. The exact migration and test matrix remain subject to review and separate approval before any database change.
 
+
+See [ROLE-RLS-PROPOSAL.md](./ROLE-RLS-PROPOSAL.md) for the detailed role matrix, collection authorization rules, data prerequisites, SQL implementation sequence, and pre-production test matrix.
+
 ## 12. Current status
 
 - This document is an implementation plan, not an implementation.
