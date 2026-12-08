@@ -159,7 +159,7 @@
     showBanner(n.text);
     try { navigator.vibrate && navigator.vibrate(150); } catch (e) { /* تجاهل */ }
     if (document.hidden && window.Notification && Notification.permission === 'granted') {
-      navigator.serviceWorker?.ready.then((r) => r.showNotification('منظومة الدعم الفني', { body: n.text, icon: './icons/icon-192.png', dir: 'rtl', lang: 'ar' }));
+      navigator.serviceWorker?.ready.then((r) => r.showNotification('منظومة الدعم الفني', { body: n.text, icon: './icon-192.png', dir: 'rtl', lang: 'ar' }));
     }
   }
 
