@@ -222,6 +222,20 @@ No implementation change proceeds without a separate review and explicit approva
 | Merge to `main` | Separate explicit approval |
 | Production deployment | Separate explicit approval |
 
+### Backend authorization integration audit (read-only)
+
+Observed in the live project during the role-permission review:
+
+- The active application data path uses `hd_records` JSONB collections. The current `tickets` collection contains 11 records and ticket assignment/resolver values are stored as strings inside each JSON record; no dedicated active `work_orders` collection was found in the collection inventory.
+- The legacy relational tables `tickets`, `ticket_assignments`, and `ticket_history` currently contain zero rows. Their RLS policies call `is_it_management()`, which checks the separate legacy `profiles` table for `admin` or `it_manager`. This must not be mistaken for enforcement on the active `hd_profiles` + `hd_records` application path.
+- The active `hd_records` SELECT policy currently allows authenticated staff broad reads in its fallback branch; facility scoping is applied only when `hd_is_facility_manager()` returns true. The current `hd_can_write(collection, data)` function also returns true for collections not explicitly listed in its CASE expression, subject to its current facility-manager condition.
+- The current active policies do not check the new `support_team_manage` or `assignments_manage` keys. Adding them to the UI permission catalog does not provide server-side authorization.
+- The live profile check found 4 `hd_profiles` rows and zero users with either new permission at the time of review. No profile or assignment data was changed.
+
+Backend implementation must target the active `hd_records`/ `hd_profiles` model, define explicit allowed operations and facility scope per collection, replace permissive fallback behavior with default-deny behavior, and add server-side checks for assignment/team-management actions. The legacy relational ticket policies should remain separate until an approved data-model migration actually moves the application to those tables.
+
+No SQL, RLS policy, function, user permission, or production record was changed during this audit. The exact migration and test matrix remain subject to review and separate approval before any database change.
+
 ## 12. Current status
 
 - This document is an implementation plan, not an implementation.
