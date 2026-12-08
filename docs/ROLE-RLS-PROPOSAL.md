@@ -65,6 +65,18 @@ The active JSON ticket currently stores `assignee` as a display-name string. A n
 
 Before enforcing technician-only assignment access, add `assigneeUserId` (UUID referencing the authenticated user's profile) to new and updated ticket records. Keep `assignee` as the display label for compatibility. Backfill old records only where a human can verify the mapping; do not guess identity from names. Until the mapping is complete, enforce facility scope and do not claim technician-specific isolation is complete.
 
+
+## 4A. Frontend identity fields staged on the feature branch
+
+The current feature-branch UI model is being extended with:
+- `assigneeUserId`: stable authenticated-user UUID for the assigned technician; the existing `assignee` display-name field remains unchanged for compatibility.
+- `resolverUserId`: stable authenticated-user UUID for the staff member who closes/resolves the ticket; the existing `resolver` display-name field remains unchanged.
+- New ticket creation initializes both IDs as empty because the current UI does not yet have a secure technician roster/assignment workflow. Existing tickets are not auto-mapped from display names.
+- Ticket resolution records the current session UUID in `resolverUserId`.
+- Newly generated role/facility notifications use `userId: null` and a `notificationType`, rather than the legacy placeholder `U-01`. Existing notification records are not rewritten.
+
+This is only a frontend JSON data-shape improvement. It does not enable technician-level RLS by itself. The next implementation step must expose a minimal authorized technician roster (for assignment managers only) through a server-checked RPC, add an assignment UI, and enforce the allowed-field changes in PostgreSQL before claiming secure technician-level ownership.
+
 ## 5. Required protection against whole-record JSONB replacement
 
 The browser uses JSONB `upsert`, so a policy that merely checks `assignments_manage` would otherwise let an assignment manager replace the entire ticket object.

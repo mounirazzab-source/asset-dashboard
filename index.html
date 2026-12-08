@@ -1336,7 +1336,9 @@
           priority: 'حرج / طوارئ',
           status: 'تذكرة مفتوحة - توقف نظام/تطبيق',
           assignee: 'م. أحمد كمال (دعم فني)',
+          assigneeUserId: '',
           resolver: '',
+          resolverUserId: '',
           createdAt: '2026-11-28 10:30',
           resolvedAt: '',
           solution: '',
@@ -1360,7 +1362,9 @@
           priority: 'عاجل',
           status: 'قيد التنفيذ',
           assignee: 'م. أحمد كمال (دعم فني)',
+          assigneeUserId: '',
           resolver: '',
+          resolverUserId: '',
           createdAt: '2026-11-28 11:15',
           resolvedAt: '',
           solution: '',
@@ -2031,7 +2035,9 @@
         priority: document.getElementById('tkt-priority')?.value || 'عادي',
         status,
         assignee: 'فريق الدعم الفني',
+        assigneeUserId: '',
         resolver: '',
+        resolverUserId: '',
         createdAt: nowStr,
         resolvedAt: '',
         solution: '',
@@ -2043,11 +2049,13 @@
 
       state.notifications.unshift({
         id: `N-${Date.now()}`,
-        userId: 'U-01',
+        userId: null,
         targetRole: 'technician',
+        notificationType: 'ticket_created',
         facilityId,
         text: `${TRACK_LABELS[track]} #${newId} في ${getFacilityName(facilityId)} — ${summary}`,
         time: 'الآن',
+        createdAt: nowStr,
         read: false
       });
 
@@ -2102,6 +2110,7 @@
 
       t.status = 'تمت استعادة السيستم - مغلق';
       t.resolver = actorName;
+      t.resolverUserId = state.session.userId || '';
       t.resolvedAt = nowStr;
       t.solution = `تم تسجيل استعادة السيستم وإغلاق التذكرة بواسطة ${actorName}`;
       t.history.push({
@@ -2120,11 +2129,13 @@
 
       state.notifications.unshift({
         id: `N-${Date.now()}`,
-        userId: 'U-01',
+        userId: null,
         targetRole: 'technician',
+        notificationType: 'ticket_resolved',
         facilityId: t.facilityId,
         text: `تمت استعادة السيستم (${t.appInfo?.appName || 'تطبيق'}) وإغلاق التذكرة #${t.id} بواسطة ${actorName}`,
         time: 'الآن',
+        createdAt: nowStr,
         read: false
       });
 
@@ -2249,6 +2260,7 @@
       const nowStr = getCurrentFormattedDateTime();
       t.status = 'مغلق';
       t.resolver = state.session.userName;
+      t.resolverUserId = state.session.userId || '';
       t.resolvedAt = nowStr;
       t.history.push({ at: nowStr, actor: state.session.userName, action: 'إغلاق البلاغ بعد المعالجة' });
       renderTicketsList();
@@ -2311,7 +2323,7 @@
                 </div>
                 <div class="text-sm font-bold text-slate-900">${t.summary}</div>
                 <div class="text-xs text-slate-500">
-                  ${getFacilityName(t.facilityId)} • ${getDepartmentName(t.departmentId)} • المُبلّغ: ${t.requesterName} (${t.createdAt})
+                  ${getFacilityName(t.facilityId)} • ${getDepartmentName(t.departmentId)} • المكلف: ${t.assignee || 'فريق الدعم الفني'} • المُبلّغ: ${t.requesterName} (${t.createdAt})
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -2557,6 +2569,9 @@
           <div><span class="font-bold">المنشأة:</span> ${getFacilityName(t.facilityId)}</div>
           <div><span class="font-bold">القسم:</span> ${getDepartmentName(t.departmentId)}</div>
           <div><span class="font-bold">المُبلّغ:</span> ${t.requesterName} (${t.requesterPhone})</div>
+          <div><span class="font-bold">المكلف بالتنفيذ:</span> ${escapeEquipmentHtml(t.assignee || 'فريق الدعم الفني')}</div>
+          <div><span class="font-bold">ربط حساب الفني:</span> ${t.assigneeUserId ? 'مرتبط بحساب مستخدم' : 'لم يتم ربط حساب فني بعد'}</div>
+          <div><span class="font-bold">منفذ الإغلاق:</span> ${escapeEquipmentHtml(t.resolver || 'لم يتم الإغلاق بعد')}</div>
           <div><span class="font-bold">التاريخ:</span> ${t.createdAt}</div>
         </div>
         <div class="p-3 rounded-xl border border-slate-200"><span class="font-bold">الوصف:</span> ${t.summary}</div>
