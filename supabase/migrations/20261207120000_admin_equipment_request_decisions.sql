@@ -115,6 +115,9 @@ begin
     ))
   );
 
+  -- The BEFORE UPDATE guard accepts protected request changes only through this RPC context.
+  perform set_config('app.equipment_request_rpc', 'approve', true);
+
   update public.hd_records
   set data = v_new_data, updated_by = auth.uid()
   where collection = 'tickets' and id = p_request_id;

@@ -46,7 +46,10 @@ begin
   if found then
     if v_prior.data->>'requestId' <> p_request_id
        or (v_prior.data->>'quantity')::numeric <> p_quantity
-       or v_prior.data->>'itemId' <> p_stock_item_id then
+       or (
+         nullif(trim(p_stock_item_id), '') is not null
+         and v_prior.data->>'itemId' <> nullif(trim(p_stock_item_id), '')
+       ) then
       raise exception 'Idempotency key was already used for a different issue';
     end if;
     return jsonb_build_object('success',true,'replayed',true,'movement',v_prior.data);

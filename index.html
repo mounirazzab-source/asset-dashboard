@@ -1543,8 +1543,8 @@
     }
 
     function hasPermission(permKey) {
-      if (state.session.mode === 'guest') return false;
-      if (state.session.role === 'admin') return true;
+      // الدور الوظيفي يحدد طبيعة العمل؛ مفاتيح الصلاحيات وحدها هي مصدر التفويض.
+      if (state.session.mode !== 'staff') return false;
       return Array.isArray(state.session.permissions) && state.session.permissions.includes(permKey);
     }
 
@@ -1560,7 +1560,7 @@
     function getUserScopedNotifications() {
       if (state.session.mode !== 'staff') return [];
       return state.notifications.filter((n) => {
-        if (state.session.role === 'admin') return true;
+        if (hasPermission('admin_panel')) return true;
         if (n.userId && n.userId === state.session.userId) return true;
         if (n.targetRole === 'all' || n.targetRole === state.session.role) {
           if (!n.facilityId || state.session.facilityIds.includes(n.facilityId)) return true;
@@ -2214,7 +2214,7 @@
 
       const matchFacility = (t) => {
         if (state.session.mode === 'guest') return t.facilityId === currentFacId;
-        if (state.session.role === 'admin') return !currentFacId || t.facilityId === currentFacId;
+        if (hasPermission('admin_panel')) return !currentFacId || t.facilityId === currentFacId;
         return state.session.facilityIds.includes(t.facilityId);
       };
 

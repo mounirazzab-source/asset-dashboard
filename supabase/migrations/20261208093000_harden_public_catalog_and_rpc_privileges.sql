@@ -2,26 +2,33 @@
 -- Anonymous users may read only the public catalog and active outage banner data.
 -- Internal trigger/helper functions are no longer callable as public RPC endpoints.
 
-grant select (collection, id, data, created_at) on public.hd_records to anon;
-
+-- Guests may insert permitted records through rec_guest_insert, but must not read raw hd_records.
+-- Revoke table-level and column-level SELECT without disturbing the guest INSERT privilege.
+revoke select on table public.hd_records from anon;
+revoke select (collection, id, data, created_at) on table public.hd_records from anon;
 drop policy if exists rec_guest_select_public_catalog on public.hd_records;
-create policy rec_guest_select_public_catalog
-on public.hd_records
-for select
-to anon
-using (
-  collection in ('facilities', 'departments', 'apps')
-  or (
-    collection = 'outages'
-    and coalesce(data->>'restoredAt', '') = ''
-  )
-);
 
+-- This is an intentional SECURITY DEFINER projection: guests receive only the explicitly
+-- allow-listed catalog fields and active-outage fields below, never the underlying JSONB rows.
 create or replace view public.hd_public_records as
 select
   collection,
   id,
   case
+    when collection = 'facilities' then jsonb_build_object(
+      'id', data->'id',
+      'name', data->'name',
+      'type', data->'type'
+    )
+    when collection = 'departments' then jsonb_build_object(
+      'id', data->'id',
+      'name', data->'name'
+    )
+    when collection = 'apps' then jsonb_build_object(
+      'id', data->'id',
+      'name', data->'name',
+      'status', data->'status'
+    )
     when collection = 'outages' then jsonb_build_object(
       'id', data->'id',
       'facilityId', data->'facilityId',
@@ -29,7 +36,6 @@ select
       'occurredAt', data->'occurredAt',
       'restoredAt', data->'restoredAt'
     )
-    else data
   end as data,
   created_at
 from public.hd_records
@@ -39,7 +45,11 @@ where collection in ('facilities', 'departments', 'apps')
      and coalesce(data->>'restoredAt', '') = ''
    );
 
-alter view public.hd_public_records set (security_invoker = true);
+-- The view owner applies the explicit row/field projection above; callers cannot query hd_records.
+alter view public.hd_public_records
+  set (security_invoker = false, security_barrier = true);
+comment on view public.hd_public_records is
+  'Public guest projection only: allow-listed facility, department, app, and active-outage fields. Direct anon SELECT on hd_records is revoked.';
 grant select on public.hd_public_records to anon, authenticated;
 
 -- RLS helper functions are needed by authenticated policies, not anonymous callers.
