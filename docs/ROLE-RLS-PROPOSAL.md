@@ -96,14 +96,16 @@ The ticket details modal now includes an assignment selector for administrators 
 
 The browser uses JSONB `upsert`, so a policy that merely checks `assignments_manage` would otherwise let an assignment manager replace the entire ticket object.
 
-The proposed database guard must compare `OLD.data` and `NEW.data` and reject unauthorized changes to protected fields. For an assignment-only operator, the initial allowlist should be limited to:
-- `assignee`
-- `assigneeUserId` (after schema support is deployed)
-- `history` (only append a server-validated assignment event; do not accept arbitrary replacement)
+The proposed database guard must compare `OLD.data` and `NEW.data` and reject unauthorized changes to protected fields. Assignment changes must use the dedicated RPC draft rather than a whole-ticket client upsert. The RPC itself writes:
+- `assignee` and `assigneeUserId`
+- `assignedByUserId` and `assignedAt` (server-controlled audit fields)
+- `history` (one server-generated assignment event)
 
-Do not include `facilityId`, `requesterUserId`, `requestStatus`, `qty`, `approvedQty`, `fulfilledQty`, `itemId`, or stock fields in this allowlist. Approval/disbursement RPC guards remain authoritative.
+The client-side assignment allowlist must not include `assignedByUserId`, `assignedAt`, or arbitrary `history` replacement. The RPC also creates a user-targeted `ticket_assigned` notification using the actual UUID.
 
-Technician execution updates need a separate allowlist and assignment check. The exact fields (status, resolver, resolvedAt, solution, history) must be aligned with the current UI operations before the trigger is finalized.
+Do not include `facilityId`, `requesterUserId`, `requestStatus`, `qty`, `approvedQty`, `fulfilledQty`, `itemId`, or stock fields in any assignment allowlist. Approval/disbursement RPC guards remain authoritative.
+
+Technician execution updates need a separate allowlist and assignment check. The identity fields include `resolverUserId`; the exact fields (status, resolver, resolverUserId, resolvedAt, solution, history) must be aligned with the current UI operations before the trigger is finalized.
 
 ## 6. Proposed SQL implementation sequence
 

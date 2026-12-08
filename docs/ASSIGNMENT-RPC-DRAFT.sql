@@ -42,8 +42,11 @@ as $function$
     and public.hd_has_perm('assignments_manage')
     and p.data->>'role' = 'technician'
     and coalesce(p.data->'permissions', '[]'::jsonb) @> '["tickets_manage"]'::jsonb
-    and jsonb_typeof(p.data->'facilityIds') = 'array'
-    and jsonb_array_length(p.data->'facilityIds') > 0
+    and case
+      when jsonb_typeof(p.data->'facilityIds') = 'array'
+        then jsonb_array_length(p.data->'facilityIds') > 0
+      else false
+    end
   order by coalesce(nullif(p.data->>'name', ''), nullif(p.data->>'username', ''), 'فني دعم فني');
 $function$;
 
