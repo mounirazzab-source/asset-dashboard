@@ -241,7 +241,7 @@
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
     const perms = getCheckedPermissionKeys(), role = val('usr-role');
-    const roleLabels = { admin: 'مدير النظام', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
     const roleLabel = roleLabels[role];
     if (!roleLabel) return showBanner('اختر الدور الوظيفي للمستخدم.', 'error');
     let fac = [];

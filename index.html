@@ -1174,6 +1174,8 @@
       { key: 'assets_manage', label: 'إدارة الأصول والباركود' },
       { key: 'apps_manage', label: 'إدارة توقف الأنظمة والتطبيقات' },
       { key: 'inventory_manage', label: 'إدارة المخزن الرئيسي والصرف' },
+      { key: 'support_team_manage', label: 'إدارة فريق الدعم الفني ومتابعة الأداء' },
+      { key: 'assignments_manage', label: 'توزيع المهام وأوامر الشغل ومتابعتها' },
       { key: 'reports_view', label: 'عرض وطباعة التقارير' },
       { key: 'admin_panel', label: 'لوحة التحكم والصلاحيات' }
     ];
@@ -4280,6 +4282,12 @@
       const list = Array.isArray(perms) ? perms : [];
       if (list.includes('admin_panel')) {
         return { role: 'admin', roleLabel: 'مدير النظام العام' };
+      }
+      if (list.includes('support_team_manage') && list.includes('assignments_manage')) {
+        return { role: 'it_manager', roleLabel: 'مدير إدارة الدعم الفني' };
+      }
+      if (list.includes('assignments_manage')) {
+        return { role: 'work_order_manager', roleLabel: 'مسؤول أوامر الشغل' };
       }
       if (list.includes('requests_approve') && !list.includes('tickets_manage') && !list.includes('inventory_manage')) {
         return { role: 'facility_manager', roleLabel: 'مدير منشأة' };

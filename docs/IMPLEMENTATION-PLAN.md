@@ -250,6 +250,15 @@ No implementation change proceeds without a separate review and explicit approva
 - The current permission catalog has no dedicated `support_team_manage` / `assignments_manage` permission. Until those permissions and database-side authorization are designed and tested, an `it_manager` account must not be treated as having branch-wide operational access simply from its role label.
 - Do not remove any existing permission from any account as part of this role-catalog change.
 
+### Dedicated support-team and assignment permissions
+
+- Add permission key `support_team_manage`: allows the IT/support manager to review the support-team roster, workload, assignment progress, delays, completion quality, and team performance across the branch. It does not grant system administration, account administration, role editing, central inventory balances, or unrestricted facility-record access.
+- Add permission key `assignments_manage`: allows authorized coordination of technical assignments/work orders across the branch, including prioritizing, assigning, reassigning, and following work through completion. It does not by itself grant authority to edit user accounts or change facility assignments.
+- Intended role mapping: `it_manager` requires both permissions; `work_order_manager` uses `assignments_manage` without `support_team_manage`; technicians execute work only within their assigned facility scope. The role label alone never grants either permission.
+- The application currently exposes these as independent permission checkboxes and recognizes the role during save/login and legacy role inference. No existing user is granted either permission automatically.
+- These are permission-catalog changes only. Until database functions and RLS policies are separately reviewed, implemented, and tested, these keys must not be treated as server-side authorization or as granting branch-wide data access.
+- Do not change any existing account's permissions or facility assignments as part of this work.
+
 ### Facility manager and facility administration
 
 - A facility manager uses one account for all facilities explicitly assigned to that account and can switch the active facility in the application.
