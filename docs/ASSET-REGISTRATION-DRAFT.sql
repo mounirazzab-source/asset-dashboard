@@ -30,6 +30,21 @@ as $function$
     );
 $function$;
 
+
+-- Prevent direct client INSERT/UPSERT into assets. Asset creation must use
+-- hd_create_asset(), which validates and stamps the facility/user fields.
+drop policy if exists rec_insert on public.hd_records;
+create policy rec_insert
+on public.hd_records
+for insert
+to authenticated
+with check (
+  case
+    when collection in ('inventory', 'assets') then false
+    else public.hd_can_write(collection, data)
+  end
+);
+
 drop policy if exists rec_select on public.hd_records;
 create policy rec_select
 on public.hd_records

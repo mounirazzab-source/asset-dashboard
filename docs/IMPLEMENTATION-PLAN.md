@@ -347,5 +347,5 @@ Data-entry and access rules:
 - The barcode is generated server-side and becomes the `hd_records.id` for the `assets` collection.
 - The active `departments` catalogue contains seven global entries and currently has no facility-to-department mapping. The RPC validates that a selected department exists but cannot claim it is assigned to a specific facility.
 - The live database currently has no `assets` collection rows; the sample asset objects in the old client state are not persisted and are cleared by the Supabase loading path.
-- Proposed backend SQL is staged in `docs/ASSET-REGISTRATION-DRAFT.sql`. It scopes asset SELECT and writes to assigned facilities and adds the narrow creation RPC.
+- Proposed backend SQL is staged in `docs/ASSET-REGISTRATION-DRAFT.sql`. It scopes asset SELECT/UPDATE/DELETE to assigned facilities, blocks direct client INSERT/UPSERT into assets, and adds the narrow creation RPC; all new assets must pass through that RPC.
 - No production SQL, RLS policy, user permission, facility assignment, or live asset record has been changed. Saving will require review and explicit approval to apply the SQL.
