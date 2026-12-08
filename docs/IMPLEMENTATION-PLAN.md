@@ -239,6 +239,17 @@ No implementation change proceeds without a separate review and explicit approva
 - The work-order manager is also a technical support engineer and may personally perform technical work only within their explicitly assigned facilities.
 - These are distinct responsibilities: branch-wide work-order coordination versus technical-team management and facility-scoped execution. Do not collapse them into one permission.
 
+
+### Confirmed distinction: IT/support manager versus system administrator
+
+- The IT/support manager is a separate role from ADMIN (system administrator).
+- Role key: `it_manager`; Arabic label: `مدير إدارة الدعم الفني`.
+- The IT/support manager's business responsibility is branch-wide technical-team management: distributing assignments, monitoring progress and delays, reviewing completion, and following team performance.
+- The role must not inherit `admin_panel`, user administration, system configuration, or central inventory-balance access merely because it is a management role.
+- The current application change adds this role to the role catalog and login label mapping only. It does not assign permissions automatically or change existing users.
+- The current permission catalog has no dedicated `support_team_manage` / `assignments_manage` permission. Until those permissions and database-side authorization are designed and tested, an `it_manager` account must not be treated as having branch-wide operational access simply from its role label.
+- Do not remove any existing permission from any account as part of this role-catalog change.
+
 ### Facility manager and facility administration
 
 - A facility manager uses one account for all facilities explicitly assigned to that account and can switch the active facility in the application.

@@ -195,7 +195,7 @@
     const { data: prof } = await db.from('hd_profiles').select('*').eq('id', user.id).maybeSingle();
     if (!prof) { showBanner('هذا الحساب غير مفعّل في المنظومة. راجع مدير النظام.', 'error'); return false; }
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
-    const roleLabels = { admin: 'مدير النظام', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
     const effectiveRole = Object.prototype.hasOwnProperty.call(roleLabels, d.role) ? d.role : inf.role;
     const effectiveRoleLabel = roleLabels[effectiveRole] || d.roleLabel || inf.roleLabel;
     state.session = {
