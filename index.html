@@ -528,6 +528,46 @@
             </div>
           </div>
 
+
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
+            <div><div class="font-extrabold text-sky-950 text-sm">تسجيل أصل تقني جديد</div><p class="text-xs text-sky-800">تسجيل الجهاز بمواصفاته وموقعه الفعلي داخل المنشأة</p></div>
+            <button id="asset-add-toggle" type="button" onclick="toggleAssetAddForm()" class="hidden rounded-xl bg-sky-800 px-4 py-2 text-xs font-extrabold text-white">+ إضافة أصل</button>
+          </div>
+          <form id="asset-add-form" onsubmit="addAssetRecord(event)" class="hidden space-y-4 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
+            <div class="font-extrabold text-slate-900">بيانات الجهاز الأساسية</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">المنشأة *</label><select id="new-asset-facility" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"></select></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">القسم / الإدارة</label><select id="new-asset-department" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"></select></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">نوع الجهاز *</label><input id="new-asset-type" required maxlength="100" placeholder="حاسب مكتبي / لابتوب / طابعة / سويتش..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">الشركة المصنعة *</label><input id="new-asset-brand" required maxlength="100" placeholder="Dell / HP / Lenovo / Cisco..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">الموديل *</label><input id="new-asset-model" required maxlength="160" placeholder="اسم الموديل ورقمه" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">الرقم المسلسل Serial Number</label><input id="new-asset-serial" maxlength="150" placeholder="S/N" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">المعالج</label><input id="new-asset-processor" maxlength="150" placeholder="Intel Core i5 / Ryzen..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">الذاكرة RAM</label><input id="new-asset-ram" maxlength="80" placeholder="8 GB / 16 GB" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">التخزين</label><input id="new-asset-storage" maxlength="80" placeholder="256 GB SSD / 1 TB HDD" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">نظام التشغيل / البرنامج الثابت</label><input id="new-asset-os" maxlength="120" placeholder="Windows 11 / IOS / Firmware..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">عنوان IP</label><input id="new-asset-ip" maxlength="45" placeholder="192.168.1.10" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">عنوان MAC</label><input id="new-asset-mac" maxlength="32" placeholder="00:1A:2B:3C:4D:5E" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">الحالة</label><select id="new-asset-status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="يعمل">يعمل</option><option value="يحتاج صيانة">يحتاج صيانة</option><option value="خارج الخدمة">خارج الخدمة</option><option value="احتياطي">احتياطي</option></select></div>
+            </div>
+            <div class="border-t border-sky-200 pt-3"><div class="mb-3 font-extrabold text-slate-900">الموقع داخل المنشأة</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><label class="mb-1 block text-xs font-bold text-slate-700">المبنى / الجناح</label><input id="new-asset-building" maxlength="120" placeholder="المبنى الرئيسي / جناح العيادات" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+                <div><label class="mb-1 block text-xs font-bold text-slate-700">الدور</label><input id="new-asset-floor" maxlength="50" placeholder="الأرضي / الأول / الثاني" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+                <div><label class="mb-1 block text-xs font-bold text-slate-700">الغرفة / العيادة</label><input id="new-asset-room" maxlength="100" placeholder="غرفة 12 / عيادة 3 / مكتب المدير" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+                <div><label class="mb-1 block text-xs font-bold text-slate-700">وصف المكان بالتحديد</label><input id="new-asset-location" maxlength="300" placeholder="بجوار مكتب التمريض / محطة العمل..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              </div><p class="mt-2 text-[11px] text-slate-600">يجب إدخال بيان واحد على الأقل يحدد الموقع الداخلي.</p>
+            </div>
+            <div class="border-t border-sky-200 pt-3"><div class="mb-3 font-extrabold text-slate-900">بيانات الملكية والمتابعة</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><label class="mb-1 block text-xs font-bold text-slate-700">تاريخ الشراء / التوريد</label><input id="new-asset-purchase-date" type="date" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+                <div><label class="mb-1 block text-xs font-bold text-slate-700">نهاية الضمان</label><input id="new-asset-warranty-end" type="date" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+                <div class="sm:col-span-2"><label class="mb-1 block text-xs font-bold text-slate-700">ملاحظات</label><input id="new-asset-notes" maxlength="1000" placeholder="أي بيانات إضافية عن الجهاز" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-600">كود الأصل والباركود يتم إنشاؤهما تلقائيًا عند الحفظ.</p><div class="flex gap-2"><button type="button" onclick="toggleAssetAddForm(false)" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold">إلغاء</button><button type="submit" class="rounded-xl bg-sky-800 px-5 py-2 text-xs font-extrabold text-white">حفظ الأصل وإنشاء الباركود</button></div></div>
+          </form>
+
           <!-- شريط طباعة الباركود الإجمالي أو لمجموعة مختارة -->
           <div class="flex flex-wrap items-center justify-between gap-3 bg-teal-50/70 border border-teal-200 rounded-xl px-4 py-2.5 text-xs">
             <div class="flex flex-wrap items-center gap-3">
@@ -557,6 +597,7 @@
                   <th class="p-3">الماركة / الموديل</th>
                   <th class="p-3">المنشأة</th>
                   <th class="p-3">القسم / الإدارة</th>
+                  <th class="p-3">الموقع داخل المنشأة</th>
                   <th class="p-3">الحالة</th>
                   <th class="p-3">إجراء</th>
                 </tr>
@@ -1802,6 +1843,16 @@
         });
       }
 
+      const canCreateAssets = state.session.mode === 'staff' && hasPermission('assets_manage');
+      const assetAddToggle = document.getElementById('asset-add-toggle');
+      const assetAddForm = document.getElementById('asset-add-form');
+      assetAddToggle?.classList.toggle('hidden', !canCreateAssets);
+      if (assetAddForm) {
+        if (!canCreateAssets) assetAddForm.classList.add('hidden');
+        assetAddForm.querySelectorAll('input, select, button').forEach((control) => { control.disabled = !canCreateAssets; });
+      }
+      populateAssetFormOptions();
+
       // أمين المخزن يدير التشغيل اليومي: إضافة أصناف جديدة والوارد والصرف.
       // تعديل الصنف الموجود يتم بطلب اعتماد من مدير النظام فقط.
       const canOperateInventory = state.session.mode === 'staff' &&
@@ -2660,21 +2711,105 @@
     // =========================================================
     const selectedAssetBarcodes = new Set();
 
+
+    function getAssetLocationText(asset) {
+      return [
+        asset.building ? 'مبنى ' + asset.building : '',
+        asset.floor ? 'الدور ' + asset.floor : '',
+        asset.room ? 'غرفة/عيادة ' + asset.room : '',
+        asset.locationDetails || ''
+      ].filter(Boolean).join(' — ') || 'غير محدد';
+    }
+
+    function getAssetFacilityScope() {
+      if (hasPermission('admin_panel')) return state.facilities;
+      const assigned = new Set(state.session.facilityIds || []);
+      return state.facilities.filter((facility) => assigned.has(facility.id));
+    }
+
+    function populateAssetFormOptions() {
+      const facilitySelect = document.getElementById('new-asset-facility');
+      const departmentSelect = document.getElementById('new-asset-department');
+      const filterSelect = document.getElementById('asset-filter-facility');
+      const allowedFacilities = getAssetFacilityScope();
+      const currentFacility = facilitySelect?.value;
+      const currentFilter = filterSelect?.value;
+      if (facilitySelect) {
+        facilitySelect.innerHTML = allowedFacilities.map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
+        facilitySelect.disabled = allowedFacilities.length === 0;
+        facilitySelect.value = allowedFacilities.some((f) => f.id === currentFacility) ? currentFacility : (allowedFacilities[0]?.id || '');
+      }
+      if (departmentSelect) {
+        departmentSelect.innerHTML = '<option value="">غير محدد</option>' +
+          state.departments.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
+      }
+      if (filterSelect) {
+        const label = hasPermission('admin_panel') ? 'كل المنشآت' : 'كل منشآتي المسندة';
+        filterSelect.innerHTML = `<option value="ALL">${label}</option>` +
+          allowedFacilities.map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
+        filterSelect.value = allowedFacilities.some((f) => f.id === currentFilter) ? currentFilter : 'ALL';
+      }
+    }
+
+    function toggleAssetAddForm(forceOpen) {
+      const form = document.getElementById('asset-add-form');
+      if (!form) return;
+      const open = typeof forceOpen === 'boolean' ? forceOpen : form.classList.contains('hidden');
+      form.classList.toggle('hidden', !open);
+      if (open) { populateAssetFormOptions(); document.getElementById('new-asset-type')?.focus(); }
+    }
+
+    async function addAssetRecord(event) {
+      event.preventDefault();
+      if (state.session.mode !== 'staff' || !hasPermission('assets_manage')) {
+        return showBanner('ليس لديك صلاحية إضافة الأصول التقنية.', 'error');
+      }
+      const val = (id) => (document.getElementById(id)?.value || '').trim();
+      const facilityId = val('new-asset-facility');
+      const permitted = getAssetFacilityScope().some((f) => f.id === facilityId);
+      if (!facilityId || !permitted) return showBanner('اختر منشأة من المنشآت المسندة إلى حسابك.', 'error');
+      if (!['new-asset-building','new-asset-floor','new-asset-room','new-asset-location'].some((id) => val(id))) {
+        return showBanner('أدخل مكان الجهاز داخل المنشأة: المبنى أو الدور أو الغرفة أو الوصف التفصيلي.', 'error');
+      }
+      const payload = {
+        facilityId, departmentId: val('new-asset-department') || null,
+        type: val('new-asset-type'), brand: val('new-asset-brand'), model: val('new-asset-model'),
+        serialNumber: val('new-asset-serial'), processor: val('new-asset-processor'), ram: val('new-asset-ram'),
+        storage: val('new-asset-storage'), operatingSystem: val('new-asset-os'), ipAddress: val('new-asset-ip'),
+        macAddress: val('new-asset-mac'), building: val('new-asset-building'), floor: val('new-asset-floor'),
+        room: val('new-asset-room'), locationDetails: val('new-asset-location'), status: val('new-asset-status') || 'يعمل',
+        purchaseDate: val('new-asset-purchase-date'), warrantyEnd: val('new-asset-warranty-end'), notes: val('new-asset-notes')
+      };
+      if (!payload.type || !payload.brand || !payload.model) return showBanner('أدخل نوع الجهاز والشركة المصنعة والموديل.', 'error');
+      const submit = event.submitter;
+      if (submit) submit.disabled = true;
+      try {
+        const { data, error } = await window.SB.db.rpc('hd_create_asset', { p_asset_data: payload });
+        if (error) throw error;
+        await window.refreshCloudData();
+        document.getElementById('asset-add-form')?.reset();
+        populateAssetFormOptions();
+        toggleAssetAddForm(false);
+        recordProgramActivity(`إضافة أصل تقني ${data?.barcode || ''} إلى ${getFacilityName(facilityId)} — ${payload.type} ${payload.brand} ${payload.model}`);
+        showBanner(`تم تسجيل الجهاز بنجاح. كود الأصل: ${data?.barcode || 'تم إنشاؤه'}`);
+      } catch (error) {
+        console.error('add asset:', error);
+        showBanner('تعذر تسجيل الأصل: ' + (error.message || error), 'error');
+      } finally { if (submit) submit.disabled = false; }
+    }
+
     function getFilteredAssetsList() {
       const facFilter = document.getElementById('asset-filter-facility')?.value || 'ALL';
       const deptFilter = document.getElementById('asset-filter-department')?.value || 'ALL';
       const scanQuery = (document.getElementById('asset-scan-input')?.value || '').trim().toLowerCase();
 
       return state.assets.filter((a) => {
-        if (state.session.role === 'facility_manager' && a.facilityId !== state.session.facilityIds[0]) return false;
+        if (!hasPermission('admin_panel') && !(state.session.facilityIds || []).includes(a.facilityId)) return false;
         if (facFilter !== 'ALL' && a.facilityId !== facFilter) return false;
         if (deptFilter !== 'ALL' && a.departmentId !== deptFilter) return false;
-        if (
-          scanQuery &&
-          !a.barcode.toLowerCase().includes(scanQuery) &&
-          !a.brand.toLowerCase().includes(scanQuery) &&
-          !a.type.toLowerCase().includes(scanQuery)
-        ) {
+        const searchable = [a.barcode, a.brand, a.type, a.model, a.serialNumber, a.room, a.locationDetails]
+          .filter(Boolean).join(' ').toLowerCase();
+        if (scanQuery && !searchable.includes(scanQuery)) {
           return false;
         }
         return true;
@@ -2742,6 +2877,7 @@
                 <td class="p-3">${a.brand}</td>
                 <td class="p-3">${getFacilityName(a.facilityId)}</td>
                 <td class="p-3">${getDepartmentName(a.departmentId)}</td>
+                <td class="p-3">${getAssetLocationText(a)}</td>
                 <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold">${a.status}</span></td>
                 <td class="p-3">
                   <button type="button" onclick="openBarcodePrintModal('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold cursor-pointer">طباعة باركود</button>
@@ -2750,7 +2886,7 @@
             `
             )
             .join('')
-        : '<tr><td colspan="8" class="p-4 text-center text-slate-500">لا توجد أصول مطابقة للبحث.</td></tr>';
+        : '<tr><td colspan="9" class="p-4 text-center text-slate-500">لا توجد أصول مطابقة للبحث.</td></tr>';
 
       updateSelectedAssetsCounter();
     }
@@ -2768,7 +2904,8 @@
             <span>${getFacilityName(asset.facilityId)}</span>
           </div>
           <div class="text-xs font-extrabold text-slate-900">${asset.type} — ${asset.brand}</div>
-          <div class="text-[10px] text-slate-600">القسم: ${getDepartmentName(asset.departmentId)} • ${asset.status}</div>
+          <div class="text-[10px] text-slate-600">القسم: ${getDepartmentName(asset.departmentId)} • ${getAssetLocationText(asset)}</div>
+          <div class="text-[10px] text-slate-600">${asset.status}</div>
           <div class="py-1 flex items-center justify-center overflow-hidden" dir="ltr">${barsHtml}</div>
           <div class="font-mono text-xs font-black tracking-widest text-teal-950">${asset.barcode}</div>
         </div>

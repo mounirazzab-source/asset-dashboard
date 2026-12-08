@@ -336,3 +336,16 @@ Data-entry and access rules:
 
 - This update records requirements and design decisions only; it does not implement them.
 - No account, permission, facility assignment, database schema, RLS policy, application code, or production data was changed by this documentation update.
+
+
+## Asset registration for assigned facilities
+
+- The assets tab includes a dedicated registration form for authenticated staff with the explicit `assets_manage` permission.
+- Non-admin users can choose only from facility IDs assigned in their own `hd_profiles.data.facilityIds`; the database independently validates the same scope.
+- Captured device data: type, manufacturer, model, serial number, CPU, RAM, storage, operating system/firmware, IP address, MAC address, status, purchase date, warranty end, and notes.
+- Captured internal location: building/wing, floor, room/clinic, and free-text location detail. At least one location field is required.
+- The barcode is generated server-side and becomes the `hd_records.id` for the `assets` collection.
+- The active `departments` catalogue contains seven global entries and currently has no facility-to-department mapping. The RPC validates that a selected department exists but cannot claim it is assigned to a specific facility.
+- The live database currently has no `assets` collection rows; the sample asset objects in the old client state are not persisted and are cleared by the Supabase loading path.
+- Proposed backend SQL is staged in `docs/ASSET-REGISTRATION-DRAFT.sql`. It scopes asset SELECT and writes to assigned facilities and adds the narrow creation RPC.
+- No production SQL, RLS policy, user permission, facility assignment, or live asset record has been changed. Saving will require review and explicit approval to apply the SQL.
