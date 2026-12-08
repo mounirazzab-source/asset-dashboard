@@ -59,6 +59,11 @@ Role labels do not grant permissions. The database must check permission keys an
 7. `notifications`: do not permit arbitrary client writes to arbitrary recipients. The existing client-generated notifications need a follow-up design: preferably server-side notification creation and a narrowly scoped read-state update. Do not broaden write access just to make the current batch sync pass.
 8. Any unknown collection: deny by default.
 
+
+### Current profile-data constraint
+
+The latest read-only profile audit found two technician profiles, but only one currently has a non-empty `facilityIds` array. The roster RPC draft intentionally returns only technicians with explicit facility assignments, so it will currently return at most that one eligible technician until an administrator updates the other account's facility assignment through the normal user-management workflow. No profile or facility assignment was changed as part of this work.
+
 ## 4. Required data-model change before technician-level assignment RLS
 
 The active JSON ticket currently stores `assignee` as a display-name string. A name is not a stable or secure identity and cannot be used to prove that the signed-in technician owns a task.
