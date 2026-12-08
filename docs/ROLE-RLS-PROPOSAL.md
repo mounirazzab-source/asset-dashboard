@@ -77,6 +77,16 @@ The current feature-branch UI model is being extended with:
 
 This is only a frontend JSON data-shape improvement. It does not enable technician-level RLS by itself. The next implementation step must expose a minimal authorized technician roster (for assignment managers only) through a server-checked RPC, add an assignment UI, and enforce the allowed-field changes in PostgreSQL before claiming secure technician-level ownership.
 
+
+## 4B. Assignment RPC draft (review required)
+
+A non-migration SQL design draft is stored at [ASSIGNMENT-RPC-DRAFT.sql](./ASSIGNMENT-RPC-DRAFT.sql). It proposes:
+- A minimal technician roster visible only to authenticated users with `assignments_manage` (or administrators through the existing permission helper).
+- An atomic assignment function that verifies the technician's role, `tickets_manage` permission, and facility membership; excludes equipment-request tickets; appends an assignment event to history; and records the assigning user UUID.
+- Explicit function execution grants for authenticated users only, with `PUBLIC` and `anon` execution revoked.
+
+The draft is not applied and has not been run as SQL. The current live profile model has no verified active/disabled flag, so the draft calls out that limitation rather than assuming all profiles are active. The UI must call the assignment RPC directly and refresh the server record; it must not re-submit a whole-ticket JSON upsert after the RPC.
+
 ## 5. Required protection against whole-record JSONB replacement
 
 The browser uses JSONB `upsert`, so a policy that merely checks `assignments_manage` would otherwise let an assignment manager replace the entire ticket object.
